@@ -57,17 +57,22 @@ LL.buildInstancedTrees = function (scene) {
     LL.createLeafTranslucencyMaterial(autumnTex, 0xffffff),
   ];
   // crossed alpha-cut cards = one canopy; instanced hundreds of times
-  const cardGeo = new THREE.PlaneGeometry(6.1, 6.1);
   const canopyGeos = [];
-  for (let i = 0; i < 3; i++) {
-    const g = cardGeo.clone();
+  for (let i = 0; i < 3; i++) { // wide lower canopy layer
+    const g = new THREE.PlaneGeometry(6.4, 5.6);
     g.rotateY(i * Math.PI / 3);
-    g.translate(0, 3.4, 0);
+    g.translate(0, 4.1, 0);
+    canopyGeos.push(g);
+  }
+  for (let i = 0; i < 3; i++) { // smaller crown layer: trees read layered, not discs
+    const g = new THREE.PlaneGeometry(4.3, 4.1);
+    g.rotateY(i * Math.PI / 3 + 0.5);
+    g.translate(0, 6.3, 0);
     canopyGeos.push(g);
   }
   const canopyGeo = LL.mergeGeometriesSimple(canopyGeos);
-  const trunkGeo = new THREE.CylinderGeometry(0.32, 0.55, 4.6, 7);
-  trunkGeo.translate(0, 2.3, 0);
+  const trunkGeo = new THREE.CylinderGeometry(0.3, 0.58, 5.6, 7);
+  trunkGeo.translate(0, 2.8, 0);
 
   const kinds = [
     { mat: LL.leafMaterials[0], count: 380, scale: [0.85, 1.5], opts: { maxH: 40 } },
@@ -132,8 +137,8 @@ LL.mergeGeometriesSimple = function (geos) {
 LL.buildInstancedGrassAndFlowers = function (scene) {
   const bladeTex = LL.makeLeafCardTexture('#4d7a34', '#6f9c46');
   const tuftGeo = LL.mergeGeometriesSimple([0, 1, 2].map((i) => {
-    const g = new THREE.PlaneGeometry(1.7, 1.15);
-    g.rotateY(i * Math.PI / 3); g.translate(0, 0.5, 0);
+    const g = new THREE.PlaneGeometry(1.25, 1.05);
+    g.rotateY(i * Math.PI / 3); g.translate(0, 0.46, 0);
     return g;
   }));
   const grassMat = new THREE.MeshLambertMaterial({
@@ -149,7 +154,7 @@ LL.buildInstancedGrassAndFlowers = function (scene) {
     if (!p) continue;
     dummy.position.set(p.x, p.h - 0.08, p.z);
     dummy.rotation.set(0, LL.rand() * 6.28, 0);
-    dummy.scale.setScalar(LL.randRange(0.45, 0.95));
+    dummy.scale.setScalar(LL.randRange(0.38, 0.78));
     dummy.updateMatrix();
     grass.setMatrixAt(placed++, dummy.matrix);
   }
@@ -157,8 +162,8 @@ LL.buildInstancedGrassAndFlowers = function (scene) {
   scene.add(grass);
   LL.grassMesh = grass;
 
-  const flowerGeo = new THREE.SphereGeometry(0.17, 6, 5);
-  const flowerMat = new THREE.MeshStandardMaterial({ roughness: 0.6, emissiveIntensity: 0.35 });
+  const flowerGeo = new THREE.SphereGeometry(0.12, 6, 5);
+  const flowerMat = new THREE.MeshStandardMaterial({ roughness: 0.6, emissiveIntensity: 0.12 });
   const flowers = new THREE.InstancedMesh(flowerGeo, flowerMat, 850);
   flowers.name = 'instancedMeadowFlowers';
   const palette = [0xff8fb2, 0xffd24d, 0xc49aff, 0xff7a5c, 0xffffff].map((c) => new THREE.Color(c));
@@ -166,8 +171,8 @@ LL.buildInstancedGrassAndFlowers = function (scene) {
   for (let i = 0; i < 850; i++) {
     const p = LL.scatterPointOnLand({ maxH: 38, roadClear: 5.4 });
     if (!p) continue;
-    dummy.position.set(p.x, p.h + 0.42, p.z);
-    dummy.rotation.set(0, 0, 0); dummy.scale.setScalar(LL.randRange(0.8, 1.6));
+    dummy.position.set(p.x, p.h + 0.3, p.z);
+    dummy.rotation.set(0, 0, 0); dummy.scale.setScalar(LL.randRange(0.7, 1.2));
     dummy.updateMatrix();
     flowers.setMatrixAt(fp, dummy.matrix);
     flowers.setColorAt(fp, palette[(LL.rand() * palette.length) | 0]);
