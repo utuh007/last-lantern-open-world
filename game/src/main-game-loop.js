@@ -3,7 +3,7 @@
 // glider traversal, quest completion, discovery, interactions and the loop.
 'use strict';
 
-LL.VERSION = 'last-lantern-v2';
+LL.VERSION = 'last-lantern-v3';
 LL.quality = 'high';
 LL.mode = 'title'; // title | play
 LL.player = {
@@ -51,6 +51,8 @@ LL.assembleOpenWorld = function () {
   LL.buildInstancedTrees(scene);
   LL.buildInstancedGrassAndFlowers(scene);
   LL.buildInstancedRocks(scene);
+  LL.buildInstancedShoreReeds(scene);
+  LL.rand = LL.makeSeededRandom(20261227); // stable village layout every visit
   LL.buildVillages(scene);
   LL.buildWindmill(scene);
   LL.buildBeaconTowers(scene);
@@ -112,14 +114,17 @@ LL.setQuality = function (q) {
     r.setPixelRatio(1);
     LL.lights.sun.castShadow = false;
     if (LL.grassMesh) LL.grassMesh.visible = false;
+    if (LL.reedMesh) LL.reedMesh.visible = false;
   } else if (q === 'medium') {
     r.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.25));
     LL.lights.sun.castShadow = true;
     if (LL.grassMesh) LL.grassMesh.visible = true;
+    if (LL.reedMesh) LL.reedMesh.visible = true;
   } else {
     r.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.75));
     LL.lights.sun.castShadow = true;
     if (LL.grassMesh) LL.grassMesh.visible = true;
+    if (LL.reedMesh) LL.reedMesh.visible = true;
   }
 };
 
@@ -601,25 +606,28 @@ LL.applyShotStaging = function (shot) {
   LL.state.landmarksFound = [0, 1, 2, 3, 4, 16, 17];
   LL.state.shardsCollected = [0, 1, 2, 3, 4, 5, 6, 7, 8];
   LL.startJourney(false);
-  // seed a lit route along the Emberport–Millbrook road
-  const road = LL.ROADS[0];
-  for (let i = 0; i < road.length - 1; i++) {
-    for (let s = 0; s <= 8; s++) {
-      LL.recordRouteMemoryPoint(
-        LL.lerp(road[i][0], road[i + 1][0], s / 8),
-        LL.lerp(road[i][1], road[i + 1][1], s / 8), true);
+  // seed lit routes along travelled roads (Emberport–Millbrook, Pinehollow–Stonewatch)
+  for (const road of [LL.ROADS[0], LL.ROADS[4]]) {
+    for (let i = 0; i < road.length - 1; i++) {
+      for (let s = 0; s <= 8; s++) {
+        LL.recordRouteMemoryPoint(
+          LL.lerp(road[i][0], road[i + 1][0], s / 8),
+          LL.lerp(road[i][1], road[i + 1][1], s / 8), true);
+      }
     }
   }
   const p = LL.player;
   if (shot === 'cover') {
-    LL.state.questIndex = 0;
-    LL.state.beaconsLit = [];
-    LL.state.deliveriesDone = 0;
+    // Stonewatch approach: courier, village, beacon and the snow-capped
+    // mountain on one horizon; radar arrow + golden route point north-east.
+    LL.state.questIndex = 8;
+    LL.state.beaconsLit = [0, 1, 2, 3];
+    LL.state.deliveriesDone = 4;
     LL.state.questTimeLeft = 0;
-    LL.beaconObjects.forEach((b, i) => LL.setBeaconLit(i, false, true));
-    p.pos.set(-178, LL.heightAt(-178, 182), 182);
-    p.heading = -1.98; LL.cameraYaw = -1.66; LL.cameraPitch = 0.15; LL.cameraDist = 11.5;
-    LL.skyState.timeOfDay = 17.32; // golden hour over Emberport harbour
+    LL.beaconObjects.forEach((b, i) => LL.setBeaconLit(i, i < 4, true));
+    p.pos.set(216, LL.heightAt(216, -34), -34); // market road below Stonewatch
+    p.heading = 2.69; LL.cameraYaw = 2.55; LL.cameraPitch = 0.14; LL.cameraDist = 12.5;
+    LL.skyState.timeOfDay = 16.85; // golden hour on the high passes
   } else if (shot === 'map') {
     p.pos.set(-95, LL.heightAt(-95, 55), 55);
     LL.skyState.timeOfDay = 15.8;
