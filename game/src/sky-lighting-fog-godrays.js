@@ -6,7 +6,7 @@
 
 LL.applyAcesFilmicToneMapping = function (renderer) {
   renderer.toneMapping = THREE.ACESFilmicToneMapping;   // ACES filmic tone mapping
-  renderer.toneMappingExposure = 1.08;
+  renderer.toneMappingExposure = 1.07;
   renderer.outputEncoding = THREE.sRGBEncoding;
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;     // soft shadows
@@ -24,6 +24,7 @@ LL.buildSkyDomeWithSun = function (scene) {
       groundColor: { value: new THREE.Color(0x2c3a4a) },
       sunDirection: { value: new THREE.Vector3(0, 1, 0) },
       sunColor: { value: new THREE.Color(0xffd9a0) },
+      uDay: { value: 1 },
     },
     vertexShader: [
       'varying vec3 vDir;',
@@ -33,13 +34,19 @@ LL.buildSkyDomeWithSun = function (scene) {
     fragmentShader: [
       'varying vec3 vDir;',
       'uniform vec3 topColor; uniform vec3 horizonColor; uniform vec3 groundColor;',
-      'uniform vec3 sunDirection; uniform vec3 sunColor;',
+      'uniform vec3 sunDirection; uniform vec3 sunColor; uniform float uDay;',
+      'float skyHash(vec3 p){ return fract(sin(dot(p, vec3(127.1,311.7,74.7))) * 43758.5453); }',
       'void main(){',
       ' float h = clamp(vDir.y, -1.0, 1.0);',
-      ' vec3 col = h > 0.0 ? mix(horizonColor, topColor, pow(h, 0.55))',
+      ' vec3 col = h > 0.0 ? mix(horizonColor, topColor, pow(h, 0.48))',
       '                     : mix(horizonColor, groundColor, pow(-h, 0.6));',
+      ' col = mix(col, horizonColor * 1.06, exp(-abs(h) * 9.0) * 0.55);', // horizon haze band
       ' float sunAmt = max(dot(normalize(vDir), normalize(sunDirection)), 0.0);',
-      ' col += sunColor * (pow(sunAmt, 350.0) * 2.6 + pow(sunAmt, 18.0) * 0.38);',
+      ' col += sunColor * (pow(sunAmt, 600.0) * 3.4 + pow(sunAmt, 90.0) * 0.55',
+      '                  + pow(sunAmt, 8.0) * 0.22);', // disc + corona + warm wash
+      ' vec3 cell = floor(normalize(vDir) * 220.0);',
+      ' float star = step(0.9985, skyHash(cell)) * smoothstep(0.04, 0.3, h);',
+      ' col += vec3(0.9, 0.95, 1.0) * star * (1.0 - uDay) * 0.85;', // night stars
       ' gl_FragColor = vec4(col, 1.0); }',
     ].join('\n'),
   });
@@ -57,10 +64,10 @@ LL.buildSunAndAmbientLights = function (scene) {
   const sun = new THREE.DirectionalLight(0xffe3b0, 1.85);
   sun.castShadow = true;
   sun.shadow.mapSize.set(2048, 2048);
-  sun.shadow.camera.left = -95; sun.shadow.camera.right = 95;
-  sun.shadow.camera.top = 95; sun.shadow.camera.bottom = -95;
-  sun.shadow.camera.near = 10; sun.shadow.camera.far = 620;
-  sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.6; sun.shadow.radius = 4;
+  sun.shadow.camera.left = -125; sun.shadow.camera.right = 125;
+  sun.shadow.camera.top = 125; sun.shadow.camera.bottom = -125;
+  sun.shadow.camera.near = 10; sun.shadow.camera.far = 720;
+  sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.45; sun.shadow.radius = 5;
   scene.add(sun); scene.add(sun.target);
   // Far cascade approximation: a second, wider, shadowless warm fill so distant
   // landmarks keep directional modelling beyond the near shadow range.
@@ -157,14 +164,15 @@ LL.updateDayNightCycle = function (scene, dt, focus) {
     LL.skyDome.material.uniforms.sunDirection.value.copy(st.sunDir);
     LL.skyDome.material.uniforms.sunColor.value.setHex(0xffd9a0)
       .lerp(new THREE.Color(0xff7a30), duskFactor);
+    LL.skyDome.material.uniforms.uDay.value = st.dayFactor;
     LL.skyDome.position.copy(focus);
   }
   scene.fog.color.copy(horizon).lerp(top, 0.35);
-  scene.fog.near = LL.lerp(90, 260, st.dayFactor);
-  scene.fog.far = LL.lerp(620, 1250, st.dayFactor);
+  scene.fog.near = LL.lerp(90, 330, st.dayFactor);
+  scene.fog.far = LL.lerp(640, 1500, st.dayFactor); // mountains read at distance
 
   const L = LL.lights;
-  L.sun.intensity = 1.55 * LL.smoothstep(-0.02, 0.3, elev);
+  L.sun.intensity = 1.78 * LL.smoothstep(-0.02, 0.3, elev);
   L.sun.color.setHex(0xfff0d0).lerp(new THREE.Color(0xff8a3c), duskFactor);
   L.sun.position.copy(focus).addScaledVector(st.sunDir, 330);
   L.sun.target.position.copy(focus);
