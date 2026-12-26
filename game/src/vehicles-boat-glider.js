@@ -44,8 +44,12 @@ LL.buildSailboat = function () {
   const sailCanvas = document.createElement('canvas'); sailCanvas.width = sailCanvas.height = 256;
   const sctx = sailCanvas.getContext('2d');
   sctx.fillStyle = '#f4e8cc'; sctx.fillRect(0, 0, 256, 256);
-  sctx.fillStyle = '#e08a2e';
-  sctx.beginPath(); sctx.arc(96, 150, 52, 0, 6.2832); sctx.fill();
+  sctx.fillStyle = '#c65a1e';
+  sctx.beginPath(); sctx.arc(96, 150, 54, 0, 6.2832); sctx.fill();
+  sctx.fillStyle = '#8a3a12'; // lantern diamond at the sun's heart
+  sctx.beginPath();
+  sctx.moveTo(96, 112); sctx.lineTo(122, 150); sctx.lineTo(96, 188); sctx.lineTo(70, 150);
+  sctx.closePath(); sctx.fill();
   sctx.strokeStyle = 'rgba(150,110,60,0.5)'; sctx.lineWidth = 3;
   for (let i = 1; i < 6; i++) { sctx.beginPath(); sctx.moveTo(0, i * 43); sctx.lineTo(256, i * 43); sctx.stroke(); }
   const sailTex = new THREE.CanvasTexture(sailCanvas);
@@ -88,7 +92,22 @@ LL.buildSailboat = function () {
   const barrel = new THREE.Mesh(new THREE.CylinderGeometry(0.46, 0.52, 1.1, 10), LL.mat.woodDark);
   barrel.position.set(-2.45, 1.45, -0.75);
   boat.add(barrel);
-  boat.userData = { sail, jib, sternLamp, lampGlow };
+  // foam wake trailing the hull (fades with speed in the boat update)
+  const wakeGeo = new THREE.BufferGeometry();
+  wakeGeo.setAttribute('position', new THREE.Float32BufferAttribute([
+    -3.2, 0, -1.15, -3.2, 0, 1.15, -17, 0, -4.6,
+    -3.2, 0, 1.15, -17, 0, 4.6, -17, 0, -4.6,
+  ], 3));
+  wakeGeo.setAttribute('uv', new THREE.Float32BufferAttribute([0, 0, 0, 1, 1, 0, 0, 1, 1, 1, 1, 0], 2));
+  wakeGeo.computeVertexNormals();
+  const wake = new THREE.Mesh(wakeGeo, new THREE.MeshBasicMaterial({
+    map: LL.smokeTexture, transparent: true, opacity: 0.34, depthWrite: false,
+    color: 0xeaf6ff, side: THREE.DoubleSide,
+  }));
+  wake.position.y = -0.28;
+  wake.renderOrder = 2;
+  boat.add(wake);
+  boat.userData = { sail, jib, sternLamp, lampGlow, wake };
   return boat;
 };
 
