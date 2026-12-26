@@ -53,20 +53,26 @@ LL.buildAnimatedWater = function (scene) {
       'void main(){',
       ' vec3 viewDir = normalize(uCamPos - vWorld);',
       ' vec3 n = normalize(vNormalW + vec3(',
-      '   sin(vWorld.x * 0.55 + uTime * 1.8) * 0.07, 0.0,',
-      '   cos(vWorld.z * 0.5 - uTime * 1.5) * 0.07));', // animated normals
+      '   sin(vWorld.x * 0.55 + uTime * 1.8) * 0.075',
+      ' + sin(vWorld.x * 1.7 - uTime * 2.6 + vWorld.z * 0.8) * 0.035, 0.0,',
+      '   cos(vWorld.z * 0.5 - uTime * 1.5) * 0.075',
+      ' + cos(vWorld.z * 1.9 + uTime * 2.2 - vWorld.x * 0.6) * 0.035));', // 2-layer animated normals
       ' float fresnel = pow(1.0 - max(dot(viewDir, n), 0.0), 3.0);', // fresnel rim
       ' vec3 base = mix(uShallow, uDeep, smoothstep(0.4, 9.0, vDepth));',
-      ' vec3 col = mix(base, uSky, 0.18 + fresnel * 0.62);',
+      ' vec3 col = mix(base, uSky, 0.16 + fresnel * 0.68);', // sky reflection
       ' vec3 halfDir = normalize(viewDir + normalize(uSunDir));',
-      ' float glitter = pow(max(dot(n, halfDir), 0.0), 240.0);',
-      ' col += uSunColor * glitter * 2.4 * uDay;',
+      ' float glitter = pow(max(dot(n, halfDir), 0.0), 260.0);',
+      ' float sunPath = pow(max(dot(reflect(-viewDir, n), normalize(uSunDir)), 0.0), 60.0);',
+      ' col += uSunColor * (glitter * 2.8 + sunPath * 0.5) * uDay;',
       ' float caustics = causticPattern(vWorld.xz * 0.55, uTime * 1.3)',
       '   * smoothstep(3.2, 0.3, vDepth);', // water caustics in the shallows
       ' col += vec3(0.65, 0.95, 1.0) * caustics * 0.5 * uDay;',
-      ' float foam = smoothstep(0.55, 0.05, vDepth)',
-      '   * (0.55 + 0.45 * sin(uTime * 1.6 + vWorld.x * 0.4 + vWorld.z * 0.35));',
-      ' col = mix(col, vec3(0.97), clamp(foam, 0.0, 1.0) * 0.75);',
+      ' float lace = 0.5 + 0.5 * sin(vWorld.x * 2.3 + uTime * 1.9)',
+      '   * sin(vWorld.z * 2.1 - uTime * 1.6);',
+      ' float foam = smoothstep(0.6, 0.04, vDepth)',
+      '   * (0.4 + 0.6 * lace)',
+      '   * (0.6 + 0.4 * sin(uTime * 1.6 + vWorld.x * 0.4 + vWorld.z * 0.35));',
+      ' col = mix(col, vec3(0.97), clamp(foam, 0.0, 1.0) * 0.8);',
       ' float alpha = mix(0.72, 0.94, smoothstep(0.2, 6.0, vDepth));',
       ' col *= mix(0.32, 1.0, uDay);',
       ' gl_FragColor = vec4(col, alpha); }',
@@ -148,6 +154,14 @@ LL.buildDynamicReflectionProbe = function (scene, renderer) {
   LL.mat.boatPaint.envMap = target.texture;
   LL.mat.lanternMetal.envMap = target.texture;
   LL.mat.goldTrim.envMap = target.texture;
+  // PBR environment lighting: the probe lights every standard material a
+  // little, so roofs, stone and cloth pick up sky colour like real surfaces.
+  scene.environment = target.texture;
+  scene.traverse((obj) => {
+    if (obj.material && obj.material.isMeshStandardMaterial) {
+      obj.material.envMapIntensity = 0.24;
+    }
+  });
   LL.refreshDynamicReflection = function (focus) {
     probe.position.set(focus.x, focus.y + 14, focus.z);
     probe.update(renderer, scene);
