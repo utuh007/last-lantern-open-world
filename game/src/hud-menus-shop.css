@@ -26,7 +26,11 @@ html, body { width: 100%; height: 100%; overflow: hidden; background: #10141f;
   text-shadow: 0 0 8px rgba(255,180,60,.8); transition: transform .18s linear; }
 #quest-timer { color: #9fe8c0; }
 #quest-progress { margin-top: 7px; padding-top: 7px; border-top: 1px solid rgba(255,196,110,.3);
-  font-size: 12px; letter-spacing: .04em; color: #cdbb96; }
+  font-size: 13.5px; font-weight: bold; letter-spacing: .03em; color: #ffd98f; }
+#hook-banner { position: absolute; top: 54px; left: 50%; transform: translateX(-50%);
+  white-space: nowrap; padding: 8px 22px; border-radius: 8px; font-size: 17px; font-weight: bold;
+  letter-spacing: .14em; color: #fff3da; background: linear-gradient(160deg, rgba(120,58,14,.88), rgba(70,34,10,.88));
+  border: 1px solid #ffb347; box-shadow: 0 8px 28px rgba(0,0,0,.5); text-shadow: 0 1px 4px #000; }
 #compass { position: absolute; top: 14px; left: 50%; transform: translateX(-50%); width: 340px; height: 30px;
   overflow: hidden; text-align: center; border-radius: 15px;
   background: rgba(20,18,32,.55); border: 1px solid rgba(255,196,110,.4); }
