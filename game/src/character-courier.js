@@ -141,7 +141,7 @@ LL.buildCourierCharacter = function () {
     map: LL.glowTexture, transparent: true, opacity: 0.75, depthWrite: false,
     blending: THREE.AdditiveBlending, color: 0xffb347,
   }));
-  glow.scale.set(3.6, 3.6, 1); glow.position.y = 1.62;
+  glow.scale.set(4.6, 4.6, 1); glow.position.y = 1.62;
   staff.add(glow);
   const lanternLight = new THREE.PointLight(0xffa63e, 0.85, 30, 1.6);
   lanternLight.position.y = 1.62;
@@ -160,6 +160,7 @@ LL.buildCourierCharacter = function () {
     LL.speedTrails.push(ghost);
   }
 
+  courier.scale.setScalar(1.14); // reads clearly at third-person distance
   courier.userData = { hips, headGroup, armL, armR, legL, legR, cloak, scarfTail, flame, glow, lanternLight, staff };
   return courier;
 };
