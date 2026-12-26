@@ -1,9 +1,13 @@
-// main-game-loop.js — renderer setup (ACES, soft shadows), world assembly,
-// third-person camera with distance framing, weighted movement, boat and
-// glider traversal, quest completion, discovery, interactions and the loop.
+// main-game-loop.js — THE LAST LANTERN: every road you walk lights up forever.
+// Open world systems: 6 districts, 7 beacons, 18 tasks (7 relightings + 11
+// timed deliveries), 24 landmarks, 60 star shards, route-memory glowing trail,
+// walk/sprint/jump + sailboat + canvas glider, minimap/compass/quest HUD,
+// full map with shrine fast-travel, village shop upgrades, NPCs, day/night.
+// Renderer setup (ACES, soft shadows), world assembly, third-person camera,
+// weighted movement, traversal, quest completion, discovery and the loop.
 'use strict';
 
-LL.VERSION = 'last-lantern-v4';
+LL.VERSION = 'last-lantern-v5';
 LL.quality = 'high';
 LL.mode = 'title'; // title | play
 LL.player = {
@@ -607,7 +611,7 @@ LL.applyShotStaging = function (shot) {
   LL.state.shardsCollected = [0, 1, 2, 3, 4, 5, 6, 7, 8];
   LL.startJourney(false);
   // seed lit routes along travelled roads (Emberport–Millbrook, Pinehollow–Stonewatch)
-  for (const road of [LL.ROADS[0], LL.ROADS[4]]) {
+  for (const road of [LL.ROADS[0], LL.ROADS[2], LL.ROADS[4]]) {
     for (let i = 0; i < road.length - 1; i++) {
       for (let s = 0; s <= 8; s++) {
         LL.recordRouteMemoryPoint(
@@ -627,9 +631,10 @@ LL.applyShotStaging = function (shot) {
     LL.beaconObjects.forEach((b, i) => LL.setBeaconLit(i, i < 3, true));
     // ON the Pinehollow–Sunmarket road: dirt road leads eye through the
     // market village to its beacon and the southern sea horizon.
-    p.pos.set(118, LL.heightAt(118, 74), 74);
-    p.heading = 0.62; LL.cameraYaw = 0.52; LL.cameraPitch = 0.2; LL.cameraDist = 14;
-    LL.skyState.timeOfDay = 17.05; // golden hour
+    p.pos.set(122, LL.heightAt(122, 82), 82);
+    // hero framing: courier large, three-quarter, lit road + village + beacon
+    p.heading = 0.62; LL.cameraYaw = 0.28; LL.cameraPitch = 0.13; LL.cameraDist = 9.5;
+    LL.skyState.timeOfDay = 16.85; // golden hour, saturated sky
   } else if (shot === 'map') {
     p.pos.set(-95, LL.heightAt(-95, 55), 55);
     LL.skyState.timeOfDay = 15.8;
@@ -642,17 +647,22 @@ LL.applyShotStaging = function (shot) {
     p.boatSpeed = 8;
     LL.boat.position.copy(p.pos);
     LL.boat.rotation.y = p.boatHeading + Math.PI / 2;
-    LL.cameraYaw = 2.85; LL.cameraPitch = 0.24; LL.cameraDist = 23; // three-quarter sail view
-    LL.skyState.timeOfDay = 17.42;
+    LL.cameraYaw = 2.85; LL.cameraPitch = 0.2; LL.cameraDist = 19; // three-quarter sail view
+    LL.skyState.timeOfDay = 17.3;
     for (let i = 0; i < 9; i++) LL.spawnRipple(p.pos.x - i * 3.1, p.pos.z + i * 2.6, 5 + i);
   } else if (shot === 'market') {
     // inside the plaza at courier height: stalls, crowd, sign, beacon beyond
-    p.pos.set(136, LL.heightAt(136, 126), 126);
-    p.heading = 0.95; LL.cameraYaw = 0.72;
-    LL.cameraPitch = 0.34; LL.cameraDist = 12.5;
-    LL.skyState.timeOfDay = 16.9;
+    p.pos.set(138, LL.heightAt(138, 130), 130);
+    p.heading = 0.95; LL.cameraYaw = 0.6;
+    LL.cameraPitch = 0.22; LL.cameraDist = 10.5;
+    LL.skyState.timeOfDay = 16.8;
   }
+  // staged shots: no discovery toasts or district banners over the frame
+  LL.shrineObjects.forEach((sh) => { sh.discovered = true; });
+  LL.currentDistrict = LL.VILLAGES.reduce((best, v) =>
+    Math.hypot(p.pos.x - v.x, p.pos.z - v.z) < Math.hypot(p.pos.x - best.x, p.pos.z - best.z) ? v : best).id;
   document.getElementById('toast').classList.add('hidden');
+  document.getElementById('district-banner').classList.add('hidden');
   LL.courier.position.copy(p.pos);
   LL.courier.rotation.y = p.heading;
   // snap the camera behind the courier so staged shots frame immediately
