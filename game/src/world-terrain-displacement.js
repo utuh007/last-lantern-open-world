@@ -134,9 +134,9 @@ LL.terrainBiomeColor = function (x, z, h, slope) {
   const dry = LL.fbmNoise(x * 0.008 + 71, z * 0.008 + 53, 3);
   const c = new THREE.Color();
   // desaturated, sun-bleached palette: grassland, dry meadow, forest floor
-  const sand = new THREE.Color(0xd6bd8d), grass = new THREE.Color(0x556f3a);
-  const meadow = new THREE.Color(0x75854c), moss = new THREE.Color(0x3e5734);
-  const dryGrass = new THREE.Color(0x978856);
+  const sand = new THREE.Color(0xe0c28e), grass = new THREE.Color(0x3f7031);
+  const meadow = new THREE.Color(0x5d8f3e), moss = new THREE.Color(0x2e5c33);
+  const dryGrass = new THREE.Color(0xa8944e);
   const rock = new THREE.Color(0x77716a), rockDark = new THREE.Color(0x57534d);
   const snow = new THREE.Color(0xeef3f8);
   const pineDist = Math.hypot(x - 55, z + 35);
