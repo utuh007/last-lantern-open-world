@@ -273,7 +273,7 @@ LL.buildProceduralMaterials = function () {
     mossRock: std({ map: mossTex, normalMap: rockNormal, roughness: 1 }),
     snow: std({ map: snowTex, roughness: 0.62, roughnessMap: roughMid }),
     sand: std({ map: sandTex, normalMap: groundNormal, roughness: 0.9 }),
-    road: std({ map: roadTex, normalMap: groundNormal, normalScale: new THREE.Vector2(0.6, 0.6), roughness: 1, roughnessMap: roughHigh, polygonOffset: true, polygonOffsetFactor: -2 }),
+    road: std({ map: roadTex, color: 0xcbb490, normalMap: groundNormal, normalScale: new THREE.Vector2(0.6, 0.6), roughness: 1, roughnessMap: roughHigh, polygonOffset: true, polygonOffsetFactor: -2, side: THREE.DoubleSide }),
     wood: std({ map: woodTex, normalMap: groundNormal, roughness: 0.82, roughnessMap: roughMid }),
     woodDark: std({ map: woodTex, color: 0x9a7a58, roughness: 0.88 }),
     plaster: std({ map: plasterTex, roughness: 0.94 }),
