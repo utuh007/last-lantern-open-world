@@ -1,4 +1,6 @@
-# The Last Lantern — Courier of the Amber Isles
+# The Last Lantern — every road you walk lights up forever
+
+**6 districts · 7 beacons · 18 tasks · 24 landmarks · 60 star shards · walk + sailboat + glider · route-memory trail**
 
 [![make.fun · best-open-world-game-20261224-0000](https://make.fun/badge/best-open-world-game-20261224-0000.svg)](https://make.fun/bounty/best-open-world-game-20261224-0000?utm_source=github&utm_medium=readme&utm_campaign=best-open-world-game-20261224-0000)
 [![rank](https://make.fun/badge/best-open-world-game-20261224-0000/utuh007/last-lantern-open-world/rank.svg)](https://make.fun/bounty/best-open-world-game-20261224-0000/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=best-open-world-game-20261224-0000)
