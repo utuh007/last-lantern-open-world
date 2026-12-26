@@ -38,7 +38,7 @@ LL.ROADS = [
   [[-95, 55], [-52, 128], [24, 162], [145, 135]],
 ];
 
-LL.MOUNTAIN = { x: 298, z: -228, h: 96, r: 150 };
+LL.MOUNTAIN = { x: 298, z: -228, h: 142, r: 168 };
 
 // Raw island height before village / road flattening.
 LL.rawHeightAt = function (x, z) {
@@ -53,9 +53,22 @@ LL.rawHeightAt = function (x, z) {
     return amp * Math.exp(-dd * 1.9);
   };
   h += gauss(LL.MOUNTAIN.x, LL.MOUNTAIN.z, LL.MOUNTAIN.r, LL.MOUNTAIN.h);
-  h += gauss(-196, -148, 150, 42);          // western highlands
-  h += gauss(120, -196, 130, 34);           // northern ridge
+  h += gauss(-196, -148, 150, 60);          // western highlands
+  h += gauss(120, -196, 130, 52);           // northern ridge
   h += gauss(-60, 268, 120, 16);            // southern downs
+  // Ridged-noise displacement: smooth shapes become real mountains with
+  // crests and gullies, masked to the high country so villages stay calm.
+  const ridgeNoise = (x, z, s) => {
+    const n = LL.fbmNoise(x * s + 41, z * s + 17, 4);
+    const r = 1 - Math.abs(2 * n - 1);
+    return r * r * r;
+  };
+  const highMask = Math.max(
+    gauss(LL.MOUNTAIN.x, LL.MOUNTAIN.z, 190, 1),
+    gauss(-196, -148, 170, 0.75),
+    gauss(120, -196, 150, 0.8));
+  h += highMask * ridgeNoise(x, z, 0.011) * 46;
+  h += highMask * ridgeNoise(x, z, 0.032) * 13; // finer crags on the crests
   h += gauss(338, 248, 62, 26);             // Gull Islet (boat only)
   h += gauss(-392, -36, 54, 20);            // west islet
   h += gauss(392, 44, 48, 17);              // east islet
@@ -118,18 +131,28 @@ LL.isWaterAt = function (x, z) { return LL.heightAt(x, z) < 0.4; };
 // Biome colour per vertex, with crevice darkening as cheap ambient occlusion.
 LL.terrainBiomeColor = function (x, z, h, slope) {
   const n = LL.fbmNoise(x * 0.014 + 31, z * 0.014 + 9, 3);
+  const dry = LL.fbmNoise(x * 0.008 + 71, z * 0.008 + 53, 3);
   const c = new THREE.Color();
-  const sand = new THREE.Color(0xdcc08a), grass = new THREE.Color(0x6f9c46);
-  const meadow = new THREE.Color(0x93b657), moss = new THREE.Color(0x4d7a44);
-  const rock = new THREE.Color(0x7e7a70), snow = new THREE.Color(0xf2f6fb);
+  // desaturated, sun-bleached palette: grassland, dry meadow, forest floor
+  const sand = new THREE.Color(0xd6bd8d), grass = new THREE.Color(0x5f7f3e);
+  const meadow = new THREE.Color(0x86984f), moss = new THREE.Color(0x425f36);
+  const dryGrass = new THREE.Color(0xa39358);
+  const rock = new THREE.Color(0x77716a), rockDark = new THREE.Color(0x57534d);
+  const snow = new THREE.Color(0xeef3f8);
   const pineDist = Math.hypot(x - 55, z + 35);
-  c.copy(grass).lerp(meadow, LL.smoothstep(0.35, 0.75, n));
-  if (pineDist < 190) c.lerp(moss, LL.smoothstep(190, 70, pineDist) * 0.75);
+  c.copy(grass).lerp(meadow, LL.smoothstep(0.35, 0.78, n));
+  c.lerp(dryGrass, LL.smoothstep(0.55, 0.85, dry) * 0.5); // parched patches
+  if (pineDist < 200) c.lerp(moss, LL.smoothstep(200, 70, pineDist) * 0.8);
+  if (h > 26) c.lerp(moss, LL.smoothstep(26, 46, h) * 0.45); // high pasture darkens
   if (h < 3.1) c.lerp(sand, LL.smoothstep(3.1, 1.1, h));
-  if (h < 0.2) c.lerp(new THREE.Color(0x9a8a62), LL.smoothstep(0.2, -4, h));
-  c.lerp(rock, LL.smoothstep(0.34, 0.72, slope));
-  const snowLine = 47 - Math.max(0, -z - 120) * 0.05;
-  if (h > snowLine) c.lerp(snow, LL.smoothstep(snowLine, snowLine + 17, h) * (1 - slope * 0.55));
+  if (h < 0.2) c.lerp(new THREE.Color(0x8f7f5c), LL.smoothstep(0.2, -4, h));
+  // rock by slope, with sedimentary strata bands on the steep faces
+  const strata = 0.5 + 0.5 * Math.sin(h * 0.55 + n * 6);
+  const rockCol = rock.clone().lerp(rockDark, strata * 0.65);
+  c.lerp(rockCol, LL.smoothstep(0.3, 0.68, slope));
+  if (h > 58) c.lerp(rockCol, LL.smoothstep(58, 92, h) * 0.55); // bare high rock
+  const snowLine = 66 - Math.max(0, -z - 120) * 0.06 - n * 9;
+  if (h > snowLine) c.lerp(snow, LL.smoothstep(snowLine, snowLine + 22, h) * (1 - slope * 0.5));
   const ao = 0.9 + 0.1 * LL.fbmNoise(x * 0.05, z * 0.05, 2); // gentle vertex AO
   c.multiplyScalar(ao);
   return c;
@@ -137,7 +160,7 @@ LL.terrainBiomeColor = function (x, z, h, slope) {
 
 // Heightmap-displaced terrain mesh (smooth shapes, smooth normals).
 LL.buildDisplacedTerrain = function (scene) {
-  const SIZE = 1080, SEG = 216;
+  const SIZE = 1080, SEG = 264;
   const geo = new THREE.PlaneGeometry(SIZE, SIZE, SEG, SEG);
   geo.rotateX(-Math.PI / 2);
   const pos = geo.attributes.position;
@@ -155,17 +178,18 @@ LL.buildDisplacedTerrain = function (scene) {
     colors[i * 3] = c.r; colors[i * 3 + 1] = c.g; colors[i * 3 + 2] = c.b;
   }
   geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
-  const detail = LL.paintProceduralTexture(256, '#c9d2bd', [
-    { color: 'rgba(226,232,208,0.26)', count: 70, rMin: 14, rMax: 52 },
-    { color: 'rgba(158,170,140,0.24)', count: 60, rMin: 10, rMax: 42 },
-  ], { count: 2200, size: 2, colors: ['#dde5cc', '#aebba0', '#c2cdb2'] });
-  detail.repeat.set(150, 150);
+  const detail = LL.paintProceduralTexture(512, '#c4cbb6', [
+    { color: 'rgba(226,232,208,0.2)', count: 130, rMin: 18, rMax: 90 },
+    { color: 'rgba(150,162,132,0.2)', count: 110, rMin: 14, rMax: 74 },
+    { color: 'rgba(112,124,96,0.16)', count: 70, rMin: 8, rMax: 40 },
+  ], { count: 9000, size: 2.4, colors: ['#dde5cc', '#aebba0', '#c2cdb2', '#98a888'] });
+  detail.repeat.set(190, 190);
   const mat = new THREE.MeshStandardMaterial({
     vertexColors: true, map: detail, roughness: 1,
     normalMap: LL.mat.rock.normalMap, normalScale: new THREE.Vector2(0.35, 0.35),
     bumpMap: LL.mat.road.bumpMap || null, bumpScale: 0.4, // parallax-occlusion approximation
   });
-  mat.map.repeat.set(150, 150);
+  mat.map.repeat.set(190, 190);
   const mesh = new THREE.Mesh(geo, mat);
   mesh.receiveShadow = true;
   mesh.name = 'displacedTerrainAmberIsles';
