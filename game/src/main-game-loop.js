@@ -3,7 +3,7 @@
 // glider traversal, quest completion, discovery, interactions and the loop.
 'use strict';
 
-LL.VERSION = 'last-lantern-v3';
+LL.VERSION = 'last-lantern-v4';
 LL.quality = 'high';
 LL.mode = 'title'; // title | play
 LL.player = {
@@ -620,14 +620,16 @@ LL.applyShotStaging = function (shot) {
   if (shot === 'cover') {
     // Stonewatch approach: courier, village, beacon and the snow-capped
     // mountain on one horizon; radar arrow + golden route point north-east.
-    LL.state.questIndex = 8;
-    LL.state.beaconsLit = [0, 1, 2, 3];
-    LL.state.deliveriesDone = 4;
+    LL.state.questIndex = 6;
+    LL.state.beaconsLit = [0, 1, 2];
+    LL.state.deliveriesDone = 3;
     LL.state.questTimeLeft = 0;
-    LL.beaconObjects.forEach((b, i) => LL.setBeaconLit(i, i < 4, true));
-    p.pos.set(216, LL.heightAt(216, -34), -34); // market road below Stonewatch
-    p.heading = 2.69; LL.cameraYaw = 2.55; LL.cameraPitch = 0.14; LL.cameraDist = 12.5;
-    LL.skyState.timeOfDay = 16.85; // golden hour on the high passes
+    LL.beaconObjects.forEach((b, i) => LL.setBeaconLit(i, i < 3, true));
+    // ON the Pinehollow–Sunmarket road: dirt road leads eye through the
+    // market village to its beacon and the southern sea horizon.
+    p.pos.set(118, LL.heightAt(118, 74), 74);
+    p.heading = 0.62; LL.cameraYaw = 0.52; LL.cameraPitch = 0.2; LL.cameraDist = 14;
+    LL.skyState.timeOfDay = 17.05; // golden hour
   } else if (shot === 'map') {
     p.pos.set(-95, LL.heightAt(-95, 55), 55);
     LL.skyState.timeOfDay = 15.8;
