@@ -22,11 +22,11 @@ LL.buildParchmentMapBase = function () {
       const h = LL.heightAt(wx, wz);
       if (h < 0.4) continue;
       let col;
-      if (h < 3) col = '#dcc08a';
-      else if (h > 47) col = '#eef3f8';
-      else if (h > 34) col = '#8a8478';
-      else if (Math.hypot(wx - 55, wz + 35) < 150) col = '#4d7a44';
-      else col = h > 20 ? '#7d9c52' : '#6f9c46';
+      if (h < 3) col = '#d6bd8d';
+      else if (h > 112) col = '#eef3f8';
+      else if (h > 54) col = '#7d786e';
+      else if (Math.hypot(wx - 55, wz + 35) < 160) col = '#425f36';
+      else col = h > 20 ? '#6d8a48' : '#5f7f3e';
       ctx.fillStyle = col;
       ctx.fillRect(px, py, cell, cell);
     }
@@ -47,6 +47,17 @@ LL.buildParchmentMapBase = function () {
 };
 LL.worldToMapBase = function (x, z, size) {
   return [(x / (LL.WORLD_EXTENT * 2) + 0.5) * size, (z / (LL.WORLD_EXTENT * 2) + 0.5) * size];
+};
+
+// Heading convention (movement + character): forward = (sin h, cos h) in
+// world (x, z); north is -z (map up), east is +x (map right). The arrow
+// shape points up, so canvas rotation must be PI - h for the arrow to point
+// along forward. (v2 used -h: the arrow pointed exactly backwards, so
+// following it walked away from the checkpoint.)
+LL.headingToMapRotation = function (heading) { return Math.PI - heading; };
+// Compass bearing, degrees clockwise from north, for a world direction.
+LL.bearingDeg = function (dx, dz) {
+  return ((Math.atan2(dx, -dz) * 180 / Math.PI) + 360) % 360;
 };
 
 LL.drawMapMarkers = function (ctx, size, opts) {
@@ -121,7 +132,7 @@ LL.drawMapMarkers = function (ctx, size, opts) {
     const [px, py] = toPx(opts.player.x, opts.player.z);
     ctx.save();
     ctx.translate(px, py);
-    ctx.rotate(Math.atan2(Math.sin(opts.player.heading), -Math.cos(opts.player.heading)) + Math.PI);
+    ctx.rotate(LL.headingToMapRotation(opts.player.heading));
     ctx.fillStyle = '#ffffff';
     ctx.strokeStyle = '#9c4a12'; ctx.lineWidth = 2;
     const s = Math.max(8, size / 52);
@@ -219,6 +230,21 @@ LL.drawMinimap = function () {
     ctx.beginPath(); ctx.arc(cx, cy, 5.5, 0, 6.2832); ctx.fill();
     ctx.strokeStyle = '#fff3da'; ctx.lineWidth = 2;
     ctx.beginPath(); ctx.arc(cx, cy, 8.5 + Math.sin(performance.now() * 0.006) * 2, 0, 6.2832); ctx.stroke();
+    // edge arrowhead: when the checkpoint is off-radar, point at it clearly
+    if (cx !== qx || cy !== qy) {
+      const ang = Math.atan2(qy - S / 2, qx - S / 2);
+      ctx.save(); ctx.translate(cx, cy); ctx.rotate(ang);
+      ctx.fillStyle = '#ffd24d';
+      ctx.beginPath(); ctx.moveTo(13, 0); ctx.lineTo(2, -6); ctx.lineTo(2, 6);
+      ctx.closePath(); ctx.fill(); ctx.restore();
+    }
+    // distance under the radar centre, so approaching visibly counts down
+    const distM = Math.round(Math.hypot(q.x - LL.player.pos.x, q.z - LL.player.pos.z));
+    ctx.font = 'bold 12px Georgia'; ctx.textAlign = 'center';
+    ctx.fillStyle = 'rgba(12,14,24,0.72)';
+    ctx.fillRect(S / 2 - 27, S - 27, 54, 17);
+    ctx.fillStyle = '#ffd98f';
+    ctx.fillText(distM + ' m', S / 2, S - 14);
   }
   LL.VILLAGES.forEach((v) => {
     const [px, py] = toMini(v.x, v.z);
@@ -236,7 +262,7 @@ LL.drawMinimap = function () {
   // courier arrow, rotated to heading (north up)
   ctx.save();
   ctx.translate(S / 2, S / 2);
-  ctx.rotate(Math.atan2(Math.sin(LL.player.heading), -Math.cos(LL.player.heading)) + Math.PI);
+  ctx.rotate(LL.headingToMapRotation(LL.player.heading));
   ctx.fillStyle = '#ffffff'; ctx.strokeStyle = '#9c4a12'; ctx.lineWidth = 1.8;
   ctx.beginPath();
   ctx.moveTo(0, -9); ctx.lineTo(6, 7); ctx.lineTo(0, 3.4); ctx.lineTo(-6, 7);
