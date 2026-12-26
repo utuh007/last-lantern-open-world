@@ -6,7 +6,7 @@
 
 LL.applyAcesFilmicToneMapping = function (renderer) {
   renderer.toneMapping = THREE.ACESFilmicToneMapping;   // ACES filmic tone mapping
-  renderer.toneMappingExposure = 1.07;
+  renderer.toneMappingExposure = 1.16;
   renderer.outputEncoding = THREE.sRGBEncoding;
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;     // soft shadows
@@ -154,10 +154,10 @@ LL.updateDayNightCycle = function (scene, dt, focus) {
   st.dayFactor = LL.smoothstep(-0.06, 0.24, elev);
   const duskFactor = LL.clamp(1 - Math.abs(elev) * 2.6, 0, 1) * LL.smoothstep(-0.22, 0.02, elev);
 
-  const top = new THREE.Color(0x101a34).lerp(new THREE.Color(0x3a6ea8), st.dayFactor);
-  top.lerp(new THREE.Color(0x4a4a86), duskFactor * 0.55);
-  const horizon = new THREE.Color(0x1c2440).lerp(new THREE.Color(0xbfe0ee), st.dayFactor);
-  horizon.lerp(new THREE.Color(0xff9a4e), duskFactor * 0.85);
+  const top = new THREE.Color(0x101a34).lerp(new THREE.Color(0x2563a8), st.dayFactor);
+  top.lerp(new THREE.Color(0x3d3d7e), duskFactor * 0.55);
+  const horizon = new THREE.Color(0x1c2440).lerp(new THREE.Color(0xa8d8ea), st.dayFactor);
+  horizon.lerp(new THREE.Color(0xff8a3c), duskFactor * 0.9);
   if (LL.skyDome) {
     LL.skyDome.material.uniforms.topColor.value.copy(top);
     LL.skyDome.material.uniforms.horizonColor.value.copy(horizon);
@@ -172,7 +172,7 @@ LL.updateDayNightCycle = function (scene, dt, focus) {
   scene.fog.far = LL.lerp(640, 1500, st.dayFactor); // mountains read at distance
 
   const L = LL.lights;
-  L.sun.intensity = 1.78 * LL.smoothstep(-0.02, 0.3, elev);
+  L.sun.intensity = 2.05 * LL.smoothstep(-0.02, 0.3, elev);
   L.sun.color.setHex(0xfff0d0).lerp(new THREE.Color(0xff8a3c), duskFactor);
   L.sun.position.copy(focus).addScaledVector(st.sunDir, 330);
   L.sun.target.position.copy(focus);
@@ -182,7 +182,7 @@ LL.updateDayNightCycle = function (scene, dt, focus) {
   L.moon.intensity = 0.34 * (1 - st.dayFactor);
   L.moon.position.set(focus.x + 160, focus.y + 260, focus.z - 120);
   L.moon.target.position.copy(focus);
-  L.hemi.intensity = LL.lerp(0.2, 0.54, st.dayFactor);
+  L.hemi.intensity = LL.lerp(0.22, 0.6, st.dayFactor);
   L.hemi.color.copy(top).lerp(new THREE.Color(0xffffff), 0.35);
 
   if (LL.godRays) for (const shaft of LL.godRays) {
