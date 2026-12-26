@@ -54,7 +54,7 @@ LL.drawMapMarkers = function (ctx, size, opts) {
   // glowing route-memory trail
   if (LL.trailPoints && LL.trailPoints.length > 1) {
     ctx.strokeStyle = 'rgba(255,179,71,0.95)';
-    ctx.lineWidth = Math.max(2, size / 220);
+    ctx.lineWidth = Math.max(2.6, size / 165);
     ctx.shadowColor = '#ffb347'; ctx.shadowBlur = 7;
     ctx.beginPath();
     LL.trailPoints.forEach(([x, z], i) => {
@@ -110,7 +110,7 @@ LL.drawMapMarkers = function (ctx, size, opts) {
     ctx.beginPath(); ctx.arc(px, py, Math.max(3.4, size / 150), 0, 6.2832); ctx.fill();
     ctx.strokeStyle = '#6b3d10'; ctx.lineWidth = 1.6; ctx.stroke();
     if (opts.labels) {
-      ctx.font = `bold ${Math.max(13, size / 40)}px Georgia`;
+      ctx.font = `bold ${Math.max(15, size / 33)}px Georgia`;
       ctx.fillStyle = '#fff8ea';
       ctx.shadowColor = 'rgba(0,0,0,0.85)'; ctx.shadowBlur = 5;
       ctx.fillText(v.name, px, py - size / 62);
