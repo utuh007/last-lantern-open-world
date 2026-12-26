@@ -134,9 +134,9 @@ LL.terrainBiomeColor = function (x, z, h, slope) {
   const dry = LL.fbmNoise(x * 0.008 + 71, z * 0.008 + 53, 3);
   const c = new THREE.Color();
   // desaturated, sun-bleached palette: grassland, dry meadow, forest floor
-  const sand = new THREE.Color(0xd6bd8d), grass = new THREE.Color(0x5f7f3e);
-  const meadow = new THREE.Color(0x86984f), moss = new THREE.Color(0x425f36);
-  const dryGrass = new THREE.Color(0xa39358);
+  const sand = new THREE.Color(0xd6bd8d), grass = new THREE.Color(0x556f3a);
+  const meadow = new THREE.Color(0x75854c), moss = new THREE.Color(0x3e5734);
+  const dryGrass = new THREE.Color(0x978856);
   const rock = new THREE.Color(0x77716a), rockDark = new THREE.Color(0x57534d);
   const snow = new THREE.Color(0xeef3f8);
   const pineDist = Math.hypot(x - 55, z + 35);
@@ -178,11 +178,11 @@ LL.buildDisplacedTerrain = function (scene) {
     colors[i * 3] = c.r; colors[i * 3 + 1] = c.g; colors[i * 3 + 2] = c.b;
   }
   geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
-  const detail = LL.paintProceduralTexture(512, '#c4cbb6', [
-    { color: 'rgba(226,232,208,0.2)', count: 130, rMin: 18, rMax: 90 },
-    { color: 'rgba(150,162,132,0.2)', count: 110, rMin: 14, rMax: 74 },
-    { color: 'rgba(112,124,96,0.16)', count: 70, rMin: 8, rMax: 40 },
-  ], { count: 9000, size: 2.4, colors: ['#dde5cc', '#aebba0', '#c2cdb2', '#98a888'] });
+  const detail = LL.paintProceduralTexture(512, '#bcc3ae', [
+    { color: 'rgba(214,220,196,0.13)', count: 90, rMin: 24, rMax: 110 },
+    { color: 'rgba(142,152,124,0.13)', count: 80, rMin: 20, rMax: 90 },
+    { color: 'rgba(104,116,88,0.1)', count: 50, rMin: 12, rMax: 52 },
+  ], { count: 7000, size: 2, colors: ['#ccd4ba', '#a4b096', '#b4bfa4', '#8f9c80'] });
   detail.repeat.set(190, 190);
   const mat = new THREE.MeshStandardMaterial({
     vertexColors: true, map: detail, roughness: 1,
@@ -216,10 +216,12 @@ LL.buildRoadRibbons = function (scene) {
       let dx = q[0] - o[0], dz = q[1] - o[1];
       const dl = Math.hypot(dx, dz) || 1; dx /= dl; dz /= dl;
       if (i > 0) dist += Math.hypot(p[0] - o[0], p[1] - o[1]) / 2;
-      const w = 3.6;
+      const w = 4.1;
       const lx = p[0] - dz * w, lz = p[1] + dx * w;
       const rx = p[0] + dz * w, rz = p[1] - dx * w;
-      verts.push(lx, LL.heightAt(lx, lz) + 0.14, lz, rx, LL.heightAt(rx, rz) + 0.14, rz);
+      const cy = LL.heightAt(p[0], p[1]) + 0.34;
+      verts.push(lx, Math.max(LL.heightAt(lx, lz) + 0.3, cy - 0.25), lz,
+        rx, Math.max(LL.heightAt(rx, rz) + 0.3, cy - 0.25), rz);
       uvs.push(0, dist / 7, 1, dist / 7);
       if (i > 0) {
         const a = (i - 1) * 2;
