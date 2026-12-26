@@ -1,4 +1,7 @@
-// main.ts — hand-in program for The Last Lantern (make.fun open world bounty).
+// main.ts — THE LAST LANTERN: every road you walk lights up forever.
+// 6 districts, 7 beacons, 18 tasks, 24 landmarks, 60 shards, boat + glider,
+// route-memory trail, minimap/compass/quest HUD, full map, shop upgrades.
+// Hand-in program for the make.fun open world bounty.
 // Copies game/ and screenshots/ into the output directory and writes the
 // dossier with the kit library. Deterministic: same input, same bytes.
 import { cpSync, existsSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
