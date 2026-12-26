@@ -1,0 +1,240 @@
+// character-courier.js — the courier character (cloak, satchel, glowing lantern
+// on a staff), procedural walk/run/jump animation with weight, fresnel rim-light
+// shell, speed-trail motion-blur approximation, and the villager body builder.
+'use strict';
+
+// Fresnel rim-light shell: additive back-face halo whose strength follows view angle.
+LL.addFresnelRimLight = function (mesh, color, power) {
+  const rimMat = new THREE.ShaderMaterial({
+    transparent: true, depthWrite: false, side: THREE.BackSide,
+    blending: THREE.AdditiveBlending, fog: false,
+    uniforms: { uColor: { value: new THREE.Color(color) }, uPower: { value: power || 2.6 } },
+    vertexShader: [
+      'varying vec3 vNormal; varying vec3 vView;',
+      'void main(){',
+      ' vec4 mv = modelViewMatrix * vec4(position, 1.0);',
+      ' vNormal = normalize(normalMatrix * normal);',
+      ' vView = normalize(-mv.xyz);',
+      ' gl_Position = projectionMatrix * mv; }',
+    ].join('\n'),
+    fragmentShader: [
+      'varying vec3 vNormal; varying vec3 vView;',
+      'uniform vec3 uColor; uniform float uPower;',
+      'void main(){',
+      ' float rim = pow(1.0 - abs(dot(normalize(vNormal), normalize(vView))), uPower);',
+      ' gl_FragColor = vec4(uColor, rim * 0.85); }',
+    ].join('\n'),
+  });
+  const shell = new THREE.Mesh(mesh.geometry, rimMat);
+  shell.scale.setScalar(1.06);
+  mesh.add(shell);
+  return shell;
+};
+
+LL.buildCourierCharacter = function () {
+  const courier = new THREE.Group();
+  courier.name = 'courierWithLanternStaff';
+  const skin = new THREE.MeshStandardMaterial({ color: 0xc98a5e, roughness: 0.65 });
+  const cloakMat = new THREE.MeshStandardMaterial({ color: 0x1f5563, roughness: 0.85 });
+  const tunicMat = new THREE.MeshStandardMaterial({ color: 0xd9c49a, roughness: 0.9 });
+  const bootMat = new THREE.MeshStandardMaterial({ color: 0x5a3d22, roughness: 0.8 });
+
+  const hips = new THREE.Group(); hips.position.y = 1.02; courier.add(hips);
+  const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.46, 0.95, 10), tunicMat);
+  torso.position.y = 0.48; torso.castShadow = true;
+  hips.add(torso);
+  LL.addFresnelRimLight(torso, 0xffc98a, 2.8);
+  const belt = new THREE.Mesh(new THREE.CylinderGeometry(0.47, 0.47, 0.17, 10), bootMat);
+  belt.position.y = 0.1; hips.add(belt);
+  const buckle = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.16, 0.08), LL.mat.goldTrim);
+  buckle.position.set(0, 0.1, 0.47); hips.add(buckle);
+  // flowing cloak behind the shoulders
+  const cloak = new THREE.Mesh(new THREE.ConeGeometry(0.78, 1.75, 10, 3, true),
+    new THREE.MeshStandardMaterial({ color: 0x1f5563, roughness: 0.9, side: THREE.DoubleSide }));
+  cloak.position.set(0, 0.32, -0.3);
+  cloak.rotation.x = 0.34;
+  cloak.castShadow = true;
+  hips.add(cloak);
+  // parcel satchel on the back — the courier's trade, always visible
+  const satchel = new THREE.Mesh(new THREE.BoxGeometry(0.72, 0.85, 0.42), LL.mat.wood);
+  satchel.position.set(0, 0.62, -0.55);
+  satchel.castShadow = true;
+  hips.add(satchel);
+  const parcel = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.4, 0.34),
+    new THREE.MeshStandardMaterial({ color: 0xe8d9b0, roughness: 0.9 }));
+  parcel.position.set(0, 1.22, -0.55); parcel.rotation.z = 0.14;
+  hips.add(parcel);
+  const strap = new THREE.Mesh(new THREE.BoxGeometry(0.14, 1.05, 0.06), bootMat);
+  strap.position.set(0, 0.55, 0.44); strap.rotation.z = 0.62;
+  hips.add(strap);
+
+  const headGroup = new THREE.Group(); headGroup.position.y = 1.18; hips.add(headGroup);
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.34, 14, 12), skin);
+  head.position.y = 0.3; head.castShadow = true;
+  headGroup.add(head);
+  const hair = new THREE.Mesh(new THREE.SphereGeometry(0.36, 14, 10, 0, Math.PI * 2, 0, 1.65),
+    new THREE.MeshStandardMaterial({ color: 0x3a2618, roughness: 0.95 }));
+  hair.position.y = 0.36;
+  headGroup.add(hair);
+  const scarf = new THREE.Mesh(new THREE.TorusGeometry(0.3, 0.13, 8, 16),
+    new THREE.MeshStandardMaterial({ color: 0xc2543a, roughness: 0.9 }));
+  scarf.rotation.x = Math.PI / 2; scarf.position.y = 0.02;
+  headGroup.add(scarf);
+  const scarfTail = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.85, 0.08),
+    new THREE.MeshStandardMaterial({ color: 0xc2543a, roughness: 0.9, side: THREE.DoubleSide }));
+  scarfTail.position.set(0.18, -0.32, -0.34); scarfTail.rotation.x = 0.4;
+  headGroup.add(scarfTail);
+
+  function buildArm(side) {
+    const shoulder = new THREE.Group();
+    shoulder.position.set(0.46 * side, 0.88, 0);
+    const upper = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.15, 0.62, 8), cloakMat);
+    upper.position.y = -0.3; upper.castShadow = true;
+    shoulder.add(upper);
+    const elbow = new THREE.Group(); elbow.position.y = -0.6; shoulder.add(elbow);
+    const fore = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.12, 0.55, 8), skin);
+    fore.position.y = -0.26;
+    elbow.add(fore);
+    const hand = new THREE.Mesh(new THREE.SphereGeometry(0.13, 8, 7), skin);
+    hand.position.y = -0.56;
+    elbow.add(hand);
+    hips.add(shoulder);
+    return { shoulder, elbow };
+  }
+  function buildLeg(side) {
+    const hip = new THREE.Group();
+    hip.position.set(0.22 * side, 0, 0);
+    const thigh = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.14, 0.58, 8),
+      new THREE.MeshStandardMaterial({ color: 0x6a5138, roughness: 0.9 }));
+    thigh.position.y = -0.29; thigh.castShadow = true;
+    hip.add(thigh);
+    const knee = new THREE.Group(); knee.position.y = -0.58; hip.add(knee);
+    const shin = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.11, 0.52, 8), bootMat);
+    shin.position.y = -0.26;
+    knee.add(shin);
+    const boot = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.16, 0.42), bootMat);
+    boot.position.set(0, -0.52, 0.09);
+    knee.add(boot);
+    courier.add(hip);
+    hip.position.y = 1.02;
+    return { hip, knee };
+  }
+  const armL = buildArm(-1), armR = buildArm(1);
+  const legL = buildLeg(-1), legR = buildLeg(1);
+
+  // Lantern staff in the right hand: emissive flame + glow sprite + real point light.
+  const staff = new THREE.Group();
+  const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.055, 2.5, 7), LL.mat.woodDark);
+  pole.position.y = 0.55;
+  staff.add(pole);
+  const cage = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.24, 0.62, 6, 1, true), LL.mat.lanternMetal);
+  cage.position.y = 1.62;
+  staff.add(cage);
+  const flame = new THREE.Mesh(new THREE.OctahedronGeometry(0.21), LL.mat.beaconFlame.clone());
+  flame.material.emissiveIntensity = 2.6;
+  flame.position.y = 1.62;
+  staff.add(flame);
+  const capTop = new THREE.Mesh(new THREE.ConeGeometry(0.42, 0.4, 6), LL.mat.lanternMetal);
+  capTop.position.y = 2.08;
+  staff.add(capTop);
+  const glow = new THREE.Sprite(new THREE.SpriteMaterial({
+    map: LL.glowTexture, transparent: true, opacity: 0.75, depthWrite: false,
+    blending: THREE.AdditiveBlending, color: 0xffb347,
+  }));
+  glow.scale.set(3.6, 3.6, 1); glow.position.y = 1.62;
+  staff.add(glow);
+  const lanternLight = new THREE.PointLight(0xffa63e, 0.85, 30, 1.6);
+  lanternLight.position.y = 1.62;
+  staff.add(lanternLight);
+  staff.position.set(0, -0.56, 0.1);
+  staff.rotation.x = 0.12;
+  armR.elbow.add(staff);
+
+  // Speed-trail ghosts: per-object motion-blur approximation at sprint / glide.
+  LL.speedTrails = [];
+  for (let i = 0; i < 5; i++) {
+    const ghost = new THREE.Mesh(new THREE.ConeGeometry(0.55, 2.1, 8),
+      new THREE.MeshBasicMaterial({ color: 0x9fe8ff, transparent: true, opacity: 0, depthWrite: false }));
+    ghost.visible = false;
+    courier.add(ghost);
+    LL.speedTrails.push(ghost);
+  }
+
+  courier.userData = { hips, headGroup, armL, armR, legL, legR, cloak, scarfTail, flame, glow, lanternLight, staff };
+  return courier;
+};
+
+// Procedural locomotion: weighted bob, arm swing, cloak and scarf flutter.
+LL.animateCourier = function (courier, speed, grounded, time, dt) {
+  const u = courier.userData;
+  const runBlend = LL.clamp(speed / 9, 0, 1.25);
+  LL.courierAnimPhase = (LL.courierAnimPhase || 0) + dt * (2.2 + speed * 1.35);
+  const ph = LL.courierAnimPhase;
+  const swing = Math.sin(ph) * 0.75 * runBlend;
+  if (grounded) {
+    u.legL.hip.rotation.x = swing;
+    u.legR.hip.rotation.x = -swing;
+    u.legL.knee.rotation.x = Math.max(0, -Math.cos(ph)) * 1.05 * runBlend;
+    u.legR.knee.rotation.x = Math.max(0, Math.cos(ph)) * 1.05 * runBlend;
+    u.armL.shoulder.rotation.x = -swing * 0.85;
+    u.armR.shoulder.rotation.x = -0.42 + swing * 0.22; // staff arm stays raised
+    u.armL.elbow.rotation.x = -0.5 - runBlend * 0.5;
+    u.armR.elbow.rotation.x = -0.85;
+    u.hips.position.y = 1.02 + Math.abs(Math.cos(ph)) * 0.09 * runBlend
+      + Math.sin(time * 1.7) * 0.012 * (1 - runBlend);
+    u.hips.rotation.z = Math.sin(ph) * 0.045 * runBlend;
+    u.hips.rotation.x = runBlend * 0.13; // lean into the run: movement with weight
+  } else {
+    u.legL.hip.rotation.x = -0.55; u.legR.hip.rotation.x = 0.4;
+    u.legL.knee.rotation.x = 0.9; u.legR.knee.rotation.x = 0.35;
+    u.armL.shoulder.rotation.x = -2.4; u.armR.shoulder.rotation.x = -0.7;
+    u.hips.rotation.x = 0.08;
+  }
+  u.cloak.rotation.x = 0.34 + runBlend * 0.5 + Math.sin(time * 3.1) * 0.06;
+  u.scarfTail.rotation.x = 0.4 + runBlend * 0.9 + Math.sin(time * 5.2) * 0.16;
+  u.flame.scale.setScalar(1 + Math.sin(time * 11) * 0.13 + Math.sin(time * 23) * 0.06);
+  u.glow.material.opacity = 0.55 + 0.3 * (1 - LL.skyState.dayFactor) + Math.sin(time * 9) * 0.07;
+  u.lanternLight.intensity = 0.55 + 1.15 * (1 - LL.skyState.dayFactor);
+  LL.speedTrails.forEach((ghost, i) => {
+    const active = speed > 11;
+    ghost.visible = active;
+    if (active) {
+      ghost.position.set(0, 1.15, -0.7 - i * 0.85);
+      ghost.rotation.x = Math.PI / 2 + 0.25;
+      ghost.material.opacity = 0.13 * (1 - i / 5) * LL.clamp((speed - 11) / 9, 0, 1);
+    }
+  });
+};
+
+// Simple villager body reused by NPCs (varied tunic colours, basket or staff).
+LL.buildVillager = function (tunicColor, hatColor) {
+  const npc = new THREE.Group();
+  const skin = new THREE.MeshStandardMaterial({ color: 0xc98a5e, roughness: 0.7 });
+  const tunic = new THREE.MeshStandardMaterial({ color: tunicColor, roughness: 0.9 });
+  const body = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.52, 1.35, 9), tunic);
+  body.position.y = 1.05; body.castShadow = true;
+  npc.add(body);
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.32, 12, 10), skin);
+  head.position.y = 2.05; head.castShadow = true;
+  npc.add(head);
+  const hat = new THREE.Mesh(new THREE.ConeGeometry(0.52, 0.55, 10),
+    new THREE.MeshStandardMaterial({ color: hatColor, roughness: 0.9 }));
+  hat.position.y = 2.42;
+  npc.add(hat);
+  const armGeo = new THREE.CylinderGeometry(0.11, 0.12, 0.85, 7);
+  const armL = new THREE.Mesh(armGeo, tunic); armL.position.set(-0.46, 1.35, 0); npc.add(armL);
+  const armR = new THREE.Mesh(armGeo, tunic); armR.position.set(0.46, 1.35, 0); npc.add(armR);
+  const legGeo = new THREE.CylinderGeometry(0.14, 0.12, 0.75, 7);
+  const legMat = new THREE.MeshStandardMaterial({ color: 0x5a4630, roughness: 0.9 });
+  const legL = new THREE.Mesh(legGeo, legMat); legL.position.set(-0.2, 0.38, 0); npc.add(legL);
+  const legR = new THREE.Mesh(legGeo, legMat); legR.position.set(0.2, 0.38, 0); npc.add(legR);
+  npc.userData = { armL, armR, legL, legR, body };
+  return npc;
+};
+LL.animateVillagerWalk = function (npc, phase) {
+  const u = npc.userData;
+  const s = Math.sin(phase) * 0.55;
+  u.legL.rotation.x = s; u.legR.rotation.x = -s;
+  u.armL.rotation.x = -s * 0.8; u.armR.rotation.x = s * 0.8;
+  u.body.position.y = 1.05 + Math.abs(Math.cos(phase)) * 0.05;
+};
