@@ -101,17 +101,21 @@ LL.buildStarShards = function (scene) {
     [-28, -96], [262, -122], [-2, -292], [92, -72], [-272, 168], [188, 172]);
   spots.slice(0, 60).forEach(([x, z], i) => {
     const gy = Math.max(LL.heightAt(x, z), 0.4);
-    const shard = new THREE.Mesh(new THREE.OctahedronGeometry(0.62), LL.mat.shard);
-    shard.position.set(x, gy + 1.7, z);
+    // crystal seated on a stone plinth: a placed shrine stone, never a floater
+    const plinth = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.62, 1.15, 7), LL.mat.stone);
+    plinth.position.set(x, gy + 0.5, z); plinth.castShadow = true;
+    scene.add(plinth);
+    const shard = new THREE.Mesh(new THREE.OctahedronGeometry(0.46), LL.mat.shard);
+    shard.position.set(x, gy + 1.62, z);
     scene.add(shard);
     const glow = new THREE.Sprite(new THREE.SpriteMaterial({
       map: LL.glowTexture, transparent: true, opacity: 0.5, depthWrite: false,
       blending: THREE.AdditiveBlending, color: 0x7fe8ff,
     }));
-    glow.scale.set(4.4, 4.4, 1);
+    glow.scale.set(3.1, 3.1, 1);
     glow.position.copy(shard.position);
     scene.add(glow);
-    LL.shardObjects.push({ mesh: shard, glow, x, z, y: gy + 1.7, index: i, taken: false });
+    LL.shardObjects.push({ mesh: shard, glow, x, z, y: gy + 1.62, index: i, taken: false });
   });
 };
 
@@ -119,11 +123,11 @@ LL.buildStarShards = function (scene) {
 LL.buildRouteMemoryTrail = function (scene) {
   LL.trailPoints = [];
   const MAX = 1400;
-  const discGeo = new THREE.CircleGeometry(1.15, 12);
+  const discGeo = new THREE.PlaneGeometry(3.4, 3.4);
   discGeo.rotateX(-Math.PI / 2);
   const discMat = new THREE.MeshBasicMaterial({
-    color: 0xffb347, transparent: true, opacity: 0.5, depthWrite: false,
-    blending: THREE.AdditiveBlending,
+    map: LL.smokeTexture, color: 0xffb347, transparent: true, opacity: 0.55,
+    depthWrite: false, blending: THREE.AdditiveBlending,
   });
   LL.trailDiscs = new THREE.InstancedMesh(discGeo, discMat, MAX);
   LL.trailDiscs.count = 0;
