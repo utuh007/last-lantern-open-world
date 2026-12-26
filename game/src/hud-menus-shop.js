@@ -71,10 +71,33 @@ LL.updateHud = function () {
     document.getElementById('quest-distance').textContent = '';
     document.getElementById('quest-timer').textContent = '';
   }
-  // compass strip slides with camera heading
-  const headingDeg = ((LL.cameraYaw * 180 / Math.PI) % 360 + 360) % 360;
+  // Compass: bearing clockwise from north (north = -z). Camera forward is
+  // (sin yaw, cos yaw), so bearing = atan2(sin yaw, -cos yaw). The strip is
+  // generated once: 3 repeats of N..NW, each label 72px (1.6px per degree),
+  // translated so the current bearing sits under the centre needle — the
+  // same convention as the minimap arrow and the full map.
   const strip = document.getElementById('compass-strip');
-  strip.style.transform = 'translateX(calc(-50% + ' + (headingDeg * 1.55 - 279) + 'px))';
+  if (!strip.dataset.built) {
+    const labels = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
+    let html = '';
+    for (let r = 0; r < 3; r++) for (const l of labels) {
+      html += '<span style="display:inline-block;width:72px;text-align:center">' + l + '</span>';
+    }
+    strip.innerHTML = html;
+    strip.dataset.built = '1';
+  }
+  const bearing = LL.bearingDeg(Math.sin(LL.cameraYaw), Math.cos(LL.cameraYaw));
+  const stripX = (8 + bearing / 45) * 72 + 36; // centre of the bearing label
+  strip.style.transform = 'translateX(' + (-stripX) + 'px)';
+  // Quest direction arrow in the tracker: up = straight ahead of camera.
+  const arrow = document.getElementById('quest-arrow');
+  if (arrow) {
+    if (q) {
+      const targetBearing = LL.bearingDeg(q.x - LL.player.pos.x, q.z - LL.player.pos.z);
+      arrow.style.transform = 'rotate(' + (targetBearing - bearing) + 'deg)';
+      arrow.style.opacity = '1';
+    } else arrow.style.opacity = '0.25';
+  }
   const prompt = document.getElementById('interact-prompt');
   if (LL.interactLabel) {
     const key = LL.interactLabel.indexOf('F —') === 0 ? 'F' : 'E';
@@ -144,10 +167,11 @@ LL.renderPanel = function () {
       ' <button id="btn-mute">' + (LL.audio.muted ? 'Unmute sound' : 'Mute sound') + '</button></div>' +
       '<h3>Rendering features in this world</h3>' +
       '<div class="cols">' +
-      '<div>• Heightmap-displaced terrain, smooth normals</div>' +
-      '<div>• Procedural rock / moss / snow / road / grass / sand / wood textures</div>' +
-      '<div>• Alpha-cut leaf-card foliage</div>' +
-      '<div>• GPU instancing (trees, grass, rocks, lanterns)</div>' +
+      '<div>• Ridged-noise displaced mountains, snow caps, smooth normals</div>' +
+      '<div>• 512px procedural rock strata / moss / snow / road / grass / sand / wood</div>' +
+      '<div>• Alpha-cut leaf-card foliage + shore reeds</div>' +
+      '<div>• GPU instancing (trees, grass, rocks, reeds, lanterns)</div>' +
+      '<div>• PBR environment lighting from a dynamic reflection probe</div>' +
       '<div>• PCF soft directional shadows, two-range cascade approximation</div>' +
       '<div>• Leaf &amp; cloth translucency (subsurface approximation)</div>' +
       '<div>• Water: animated normals, fresnel rim, caustics, ripples</div>' +
