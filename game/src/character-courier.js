@@ -35,7 +35,7 @@ LL.buildCourierCharacter = function () {
   const courier = new THREE.Group();
   courier.name = 'courierWithLanternStaff';
   const skin = new THREE.MeshStandardMaterial({ color: 0xc98a5e, roughness: 0.65 });
-  const cloakMat = new THREE.MeshStandardMaterial({ color: 0x1f5563, roughness: 0.85 });
+  const cloakMat = new THREE.MeshStandardMaterial({ color: 0x0f7285, roughness: 0.85 });
   const tunicMat = new THREE.MeshStandardMaterial({ color: 0xd9c49a, roughness: 0.9 });
   const bootMat = new THREE.MeshStandardMaterial({ color: 0x5a3d22, roughness: 0.8 });
 
@@ -56,14 +56,15 @@ LL.buildCourierCharacter = function () {
   const buckle = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.14, 0.07), LL.mat.goldTrim);
   buckle.position.set(0, 0.16, 0.32); hips.add(buckle);
   // short cape panel behind shoulders only — legs stay fully visible
-  const cloak = new THREE.Mesh(new THREE.PlaneGeometry(0.78, 1.15, 4, 3),
-    new THREE.MeshStandardMaterial({ color: 0x1f5563, roughness: 0.9, side: THREE.DoubleSide }));
+  const cloak = new THREE.Mesh(new THREE.PlaneGeometry(0.72, 0.8, 4, 3),
+    new THREE.MeshStandardMaterial({ color: 0x0f7285, roughness: 0.9, side: THREE.DoubleSide }));
   cloak.position.set(0, 0.42, -0.34);
   cloak.rotation.x = 0.22;
   cloak.castShadow = true;
   hips.add(cloak);
   // parcel satchel on the back — the courier's trade, always visible
-  const satchel = new THREE.Mesh(new THREE.BoxGeometry(0.58, 0.72, 0.34), LL.mat.wood);
+  const satchel = new THREE.Mesh(new THREE.BoxGeometry(0.58, 0.72, 0.34),
+    new THREE.MeshStandardMaterial({ color: 0xa9743c, roughness: 0.85 }));
   satchel.position.set(0, 0.58, -0.5);
   satchel.castShadow = true;
   hips.add(satchel);
@@ -92,11 +93,11 @@ LL.buildCourierCharacter = function () {
     headGroup.add(eye);
   }
   const scarf = new THREE.Mesh(new THREE.TorusGeometry(0.3, 0.13, 8, 16),
-    new THREE.MeshStandardMaterial({ color: 0xc2543a, roughness: 0.9 }));
+    new THREE.MeshStandardMaterial({ color: 0xe05a2b, roughness: 0.9 }));
   scarf.rotation.x = Math.PI / 2; scarf.position.y = 0.02;
   headGroup.add(scarf);
   const scarfTail = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.85, 0.08),
-    new THREE.MeshStandardMaterial({ color: 0xc2543a, roughness: 0.9, side: THREE.DoubleSide }));
+    new THREE.MeshStandardMaterial({ color: 0xe05a2b, roughness: 0.9, side: THREE.DoubleSide }));
   scarfTail.position.set(0.18, -0.32, -0.34); scarfTail.rotation.x = 0.4;
   headGroup.add(scarfTail);
 
@@ -142,15 +143,17 @@ LL.buildCourierCharacter = function () {
   const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.055, 2.5, 7), LL.mat.woodDark);
   pole.position.y = 0.55;
   staff.add(pole);
-  const cage = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.24, 0.62, 6, 1, true), LL.mat.lanternMetal);
+  const cageMat = LL.mat.lanternMetal.clone();
+  cageMat.transparent = true; cageMat.opacity = 0.32; cageMat.side = THREE.DoubleSide;
+  const cage = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.24, 0.62, 6, 1, true), cageMat);
   cage.position.y = 1.62;
   staff.add(cage);
-  const flame = new THREE.Mesh(new THREE.OctahedronGeometry(0.17), LL.mat.beaconFlame.clone());
+  const flame = new THREE.Mesh(new THREE.OctahedronGeometry(0.26), LL.mat.beaconFlame.clone());
   flame.material.emissiveIntensity = 3.6;
   flame.material.color.setHex(0xffb347);
   flame.position.y = 1.62;
   staff.add(flame);
-  const capTop = new THREE.Mesh(new THREE.ConeGeometry(0.42, 0.4, 6), LL.mat.lanternMetal);
+  const capTop = new THREE.Mesh(new THREE.ConeGeometry(0.3, 0.32, 6), LL.mat.lanternMetal);
   capTop.position.y = 2.08;
   staff.add(capTop);
   const glow = new THREE.Sprite(new THREE.SpriteMaterial({
@@ -162,8 +165,8 @@ LL.buildCourierCharacter = function () {
   const lanternLight = new THREE.PointLight(0xffa63e, 0.85, 30, 1.6);
   lanternLight.position.y = 1.62;
   staff.add(lanternLight);
-  staff.position.set(0, -0.56, 0.1);
-  staff.rotation.x = 0.12;
+  staff.position.set(0.34, -0.56, 0.22); // lantern rides beside the body, glow visible
+  staff.rotation.x = 0.12; staff.rotation.z = -0.14;
   armR.elbow.add(staff);
 
   // Speed-trail ghosts: per-object motion-blur approximation at sprint / glide.
@@ -176,7 +179,7 @@ LL.buildCourierCharacter = function () {
     LL.speedTrails.push(ghost);
   }
 
-  courier.scale.setScalar(1.14); // reads clearly at third-person distance
+  courier.scale.setScalar(1.24); // reads clearly at third-person distance
   courier.userData = { hips, headGroup, armL, armR, legL, legR, cloak, scarfTail, flame, glow, lanternLight, staff };
   return courier;
 };
