@@ -37,6 +37,13 @@ LL.buildVillageHouse = function (w, d, wallH, roofMat, wallMat) {
     beam.position.set(bx, 0.9 + wallH / 2, bz);
     house.add(beam);
   }
+  for (const by of [0.95, 0.9 + wallH - 0.15]) { // horizontal timber beams
+    for (const bz of [-d / 2 - 0.04, d / 2 + 0.04]) {
+      const beam = new THREE.Mesh(new THREE.BoxGeometry(w + 0.15, 0.3, 0.14), LL.mat.woodDark);
+      beam.position.set(0, by, bz);
+      house.add(beam);
+    }
+  }
   // pitched roof: squashed 4-sided cone reads as a hip roof at distance
   const roofH = Math.min(w, d) * 0.52 + 0.9;
   const roof = new THREE.Mesh(new THREE.ConeGeometry(Math.hypot(w, d) / 2 + 0.55, roofH, 4), roofMat);
@@ -87,6 +94,22 @@ LL.buildVillageHouse = function (w, d, wallH, roofMat, wallMat) {
   return house;
 };
 
+LL.makeStripedCanvasTexture = function (colorHex) {
+  const cv = document.createElement('canvas'); cv.width = cv.height = 256;
+  const ctx = cv.getContext('2d');
+  const col = '#' + colorHex.toString(16).padStart(6, '0');
+  for (let i = 0; i < 8; i++) {
+    ctx.fillStyle = i % 2 ? '#f2e6cc' : col;
+    ctx.fillRect(i * 32, 0, 32, 256);
+  }
+  ctx.fillStyle = 'rgba(90,60,30,0.16)';
+  for (let i = 0; i < 500; i++) ctx.fillRect(Math.random() * 256, Math.random() * 256, 2, 2);
+  const tex = new THREE.CanvasTexture(cv);
+  tex.encoding = THREE.sRGBEncoding;
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  return tex;
+};
+
 LL.buildMarketStall = function (canopyColor) {
   const stall = new THREE.Group();
   const counter = new THREE.Mesh(new THREE.BoxGeometry(4.4, 1.15, 2), LL.mat.wood);
@@ -97,7 +120,9 @@ LL.buildMarketStall = function (canopyColor) {
     post.position.set(px, 1.55, pz);
     stall.add(post);
   }
-  const canopyMat = new THREE.MeshStandardMaterial({ color: canopyColor, roughness: 0.85, side: THREE.DoubleSide });
+  const canopyMat = new THREE.MeshStandardMaterial({
+    map: LL.makeStripedCanvasTexture(canopyColor), roughness: 0.9, side: THREE.DoubleSide,
+  });
   const canopy = new THREE.Mesh(new THREE.ConeGeometry(3.6, 1.5, 4), canopyMat);
   canopy.rotation.y = Math.PI / 4;
   canopy.scale.set(1.25, 1, 0.72);
@@ -179,9 +204,11 @@ LL.buildVillages = function (scene) {
     const group = new THREE.Group();
     group.name = 'village_' + v.id;
     // plaza disc of packed earth at the village heart
-    const plaza = new THREE.Mesh(new THREE.CircleGeometry(17, 28),
-      new THREE.MeshStandardMaterial({ map: LL.tex.roadTex, roughness: 1 }));
-    plaza.material.map = LL.tex.roadTex;
+    const plazaTex = LL.tex.roadTex.clone();
+    plazaTex.needsUpdate = true;
+    plazaTex.repeat.set(7, 7);
+    const plaza = new THREE.Mesh(new THREE.CircleGeometry(21, 32),
+      new THREE.MeshStandardMaterial({ map: plazaTex, color: 0xb8a888, roughness: 1 }));
     plaza.rotation.x = -Math.PI / 2;
     const plazaY = LL.heightAt(v.x, v.z);
     plaza.position.set(v.x, plazaY + 0.09, v.z);
