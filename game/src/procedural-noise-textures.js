@@ -286,7 +286,7 @@ LL.buildProceduralMaterials = function () {
     // Clearcoat flake paint for the boat hull and lantern metal (MeshPhysicalMaterial).
     boatPaint: new THREE.MeshPhysicalMaterial({ color: 0x1f6f7a, roughness: 0.32, metalness: 0.05,
       clearcoat: 1, clearcoatRoughness: 0.18, roughnessMap: roughMid }),
-    lanternMetal: new THREE.MeshPhysicalMaterial({ color: 0x8a5a20, roughness: 0.3, metalness: 0.85,
+    lanternMetal: new THREE.MeshPhysicalMaterial({ color: 0xc98a34, roughness: 0.35, metalness: 0.35,
       clearcoat: 0.7, clearcoatRoughness: 0.25 }),
     goldTrim: new THREE.MeshStandardMaterial({ color: 0xd9a441, roughness: 0.28, metalness: 0.9 }),
     windowGlow: new THREE.MeshStandardMaterial({ color: 0x442200, emissive: 0xffb347, emissiveIntensity: 2.3 }),
