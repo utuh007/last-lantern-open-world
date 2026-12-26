@@ -33,7 +33,9 @@ LL.scatterPointOnLand = function (opts) {
     const n = LL.groundNormalAt(x, z);
     if (n.y < (opts.minNormalY || 0.82)) continue;
     let bad = false;
-    for (const v of LL.VILLAGES) if (Math.hypot(x - v.x, z - v.z) < 47) { bad = true; break; }
+    for (const v of LL.VILLAGES) {
+      if (Math.hypot(x - v.x, z - v.z) < (opts.villageClear || 47)) { bad = true; break; }
+    }
     if (bad) continue;
     let roadD = 1e9;
     for (const p of LL.roadSamples) {
@@ -75,9 +77,9 @@ LL.buildInstancedTrees = function (scene) {
   trunkGeo.translate(0, 2.8, 0);
 
   const kinds = [
-    { mat: LL.leafMaterials[0], count: 380, scale: [0.85, 1.5], opts: { maxH: 40 } },
-    { mat: LL.leafMaterials[1], count: 340, scale: [0.9, 1.7], opts: { maxH: 58, near: [55, -60, 330] } },
-    { mat: LL.leafMaterials[2], count: 130, scale: [0.8, 1.3], opts: { maxH: 34, near: [145, 135, 300] } },
+    { mat: LL.leafMaterials[0], count: 480, scale: [0.85, 1.55], opts: { maxH: 44 } },
+    { mat: LL.leafMaterials[1], count: 460, scale: [0.9, 1.85], opts: { maxH: 72, near: [55, -60, 360] } },
+    { mat: LL.leafMaterials[2], count: 160, scale: [0.8, 1.35], opts: { maxH: 36, near: [145, 135, 300] } },
   ];
   const dummy = new THREE.Object3D();
   let totalTrunks = 0;
@@ -101,7 +103,7 @@ LL.buildInstancedTrees = function (scene) {
       const s = LL.randRange(kind.scale[0], kind.scale[1]);
       dummy.position.set(p.x, p.h - 0.25, p.z);
       dummy.rotation.set(0, LL.rand() * 6.28, 0);
-      dummy.scale.setScalar(s);
+      dummy.scale.set(s, s * LL.randRange(0.92, 1.3), s); // varied silhouettes
       dummy.updateMatrix();
       canopy.setMatrixAt(i, dummy.matrix);
       trunks.setMatrixAt(ti++, dummy.matrix);
@@ -134,27 +136,56 @@ LL.mergeGeometriesSimple = function (geos) {
   return out;
 };
 
+// Vertical grass-blade alpha texture (tapered blades from a rooted base),
+// so tufts read as grass from the courier camera, not flat leaf discs.
+LL.makeGrassBladeTexture = function () {
+  const size = 256;
+  const cv = document.createElement('canvas'); cv.width = cv.height = size;
+  const ctx = cv.getContext('2d');
+  const rng = LL.makeSeededRandom(918273);
+  ctx.clearRect(0, 0, size, size);
+  for (let i = 0; i < 240; i++) {
+    const x = size * 0.08 + rng() * size * 0.84;
+    const h = size * (0.45 + rng() * 0.52);
+    const lean = (rng() - 0.5) * 46;
+    const w = 3 + rng() * 5;
+    const grad = ctx.createLinearGradient(0, size, 0, size - h);
+    grad.addColorStop(0, '#3d5c28');
+    grad.addColorStop(0.6, rng() < 0.5 ? '#5d843c' : '#6f9c46');
+    grad.addColorStop(1, rng() < 0.4 ? '#a9b95c' : '#7fae4e');
+    ctx.fillStyle = grad;
+    ctx.beginPath();
+    ctx.moveTo(x - w, size);
+    ctx.quadraticCurveTo(x - w * 0.4 + lean * 0.4, size - h * 0.6, x + lean, size - h);
+    ctx.quadraticCurveTo(x + w * 0.4 + lean * 0.4, size - h * 0.6, x + w, size);
+    ctx.closePath(); ctx.fill();
+  }
+  const tex = new THREE.CanvasTexture(cv);
+  tex.encoding = THREE.sRGBEncoding;
+  return tex;
+};
+
 LL.buildInstancedGrassAndFlowers = function (scene) {
-  const bladeTex = LL.makeLeafCardTexture('#4d7a34', '#6f9c46');
+  const bladeTex = LL.makeGrassBladeTexture();
   const tuftGeo = LL.mergeGeometriesSimple([0, 1, 2].map((i) => {
-    const g = new THREE.PlaneGeometry(1.25, 1.05);
-    g.rotateY(i * Math.PI / 3); g.translate(0, 0.46, 0);
+    const g = new THREE.PlaneGeometry(1.55, 1.3);
+    g.rotateY(i * Math.PI / 3); g.translate(0, 0.58, 0);
     return g;
   }));
   const grassMat = new THREE.MeshLambertMaterial({
-    map: bladeTex, alphaTest: 0.4, side: THREE.DoubleSide, emissive: 0x1e3310, emissiveIntensity: 0.3,
+    map: bladeTex, alphaTest: 0.22, side: THREE.DoubleSide, emissive: 0x1e3310, emissiveIntensity: 0.3,
   });
-  const COUNT = 5200;
+  const COUNT = 8500;
   const grass = new THREE.InstancedMesh(tuftGeo, grassMat, COUNT);
   grass.name = 'instancedGrassTufts';
   const dummy = new THREE.Object3D();
   let placed = 0;
   for (let i = 0; i < COUNT; i++) {
-    const p = LL.scatterPointOnLand({ maxH: 46, roadClear: 5.2 });
+    const p = LL.scatterPointOnLand({ maxH: 52, roadClear: 5.2, villageClear: 16 });
     if (!p) continue;
     dummy.position.set(p.x, p.h - 0.08, p.z);
     dummy.rotation.set(0, LL.rand() * 6.28, 0);
-    dummy.scale.setScalar(LL.randRange(0.38, 0.78));
+    dummy.scale.setScalar(LL.randRange(0.62, 1.18));
     dummy.updateMatrix();
     grass.setMatrixAt(placed++, dummy.matrix);
   }
@@ -169,7 +200,7 @@ LL.buildInstancedGrassAndFlowers = function (scene) {
   const palette = [0xff8fb2, 0xffd24d, 0xc49aff, 0xff7a5c, 0xffffff].map((c) => new THREE.Color(c));
   let fp = 0;
   for (let i = 0; i < 850; i++) {
-    const p = LL.scatterPointOnLand({ maxH: 38, roadClear: 5.4 });
+    const p = LL.scatterPointOnLand({ maxH: 42, roadClear: 5.4, villageClear: 20 });
     if (!p) continue;
     dummy.position.set(p.x, p.h + 0.3, p.z);
     dummy.rotation.set(0, 0, 0); dummy.scale.setScalar(LL.randRange(0.7, 1.2));
@@ -195,13 +226,13 @@ LL.buildInstancedRocks = function (scene) {
     pos.setXYZ(i, v.x, v.y, v.z);
   }
   geo.computeVertexNormals();
-  const rocks = new THREE.InstancedMesh(geo, LL.mat.rock, 430);
+  const rocks = new THREE.InstancedMesh(geo, LL.mat.rock, 560);
   rocks.castShadow = true; rocks.receiveShadow = true;
   rocks.name = 'instancedDisplacedRocks';
   const dummy = new THREE.Object3D();
   let placed = 0;
-  for (let i = 0; i < 430; i++) {
-    const p = LL.scatterPointOnLand({ minH: 0.6, maxH: 88, minNormalY: 0.3, roadClear: 7 });
+  for (let i = 0; i < 560; i++) {
+    const p = LL.scatterPointOnLand({ minH: 0.6, maxH: 120, minNormalY: 0.3, roadClear: 7 });
     if (!p) continue;
     const s = LL.randRange(0.5, 3.4) * (p.h > 40 ? 1.7 : 1);
     dummy.position.set(p.x, p.h + s * 0.18, p.z);
@@ -262,4 +293,47 @@ LL.buildInstancedRoadLanterns = function (scene) {
     LL.lanternGlowSprites.push(glow);
   });
   scene.add(posts); scene.add(heads);
+};
+
+// Shore reeds with cattail heads, instanced along the waterline (alpha-cut
+// blades + brown seed heads) — they mark where land meets water.
+LL.buildInstancedShoreReeds = function (scene) {
+  const bladeTex = LL.makeGrassBladeTexture();
+  const reedGeo = LL.mergeGeometriesSimple([0, 1, 2].map((i) => {
+    const g = new THREE.PlaneGeometry(0.85, 2.3);
+    g.rotateY(i * Math.PI / 3); g.translate(0, 1.05, 0);
+    return g;
+  }));
+  const reedMat = new THREE.MeshLambertMaterial({
+    map: bladeTex, alphaTest: 0.38, side: THREE.DoubleSide,
+    emissive: 0x22330f, emissiveIntensity: 0.35,
+  });
+  const COUNT = 1400;
+  const reeds = new THREE.InstancedMesh(reedGeo, reedMat, COUNT);
+  reeds.name = 'instancedShoreReedsAlphaCut';
+  const headGeo = new THREE.CylinderGeometry(0.07, 0.09, 0.62, 6);
+  headGeo.translate(0, 2.15, 0);
+  const heads = new THREE.InstancedMesh(headGeo,
+    new THREE.MeshStandardMaterial({ color: 0x6b4423, roughness: 0.95 }), COUNT);
+  heads.name = 'instancedCattailHeads';
+  const dummy = new THREE.Object3D();
+  let placed = 0;
+  for (let i = 0; i < COUNT * 3 && placed < COUNT; i++) {
+    const x = LL.randRange(-460, 460), z = LL.randRange(-430, 430);
+    const h = LL.heightAt(x, z);
+    if (h < -0.7 || h > 1.7) continue; // waterline only
+    let nearVillage = false;
+    for (const v of LL.VILLAGES) if (Math.hypot(x - v.x, z - v.z) < 40) { nearVillage = true; break; }
+    if (nearVillage) continue;
+    dummy.position.set(x, Math.max(h, -0.35), z);
+    dummy.rotation.set(LL.randRange(-0.06, 0.06), LL.rand() * 6.28, LL.randRange(-0.06, 0.06));
+    dummy.scale.setScalar(LL.randRange(0.75, 1.35));
+    dummy.updateMatrix();
+    reeds.setMatrixAt(placed, dummy.matrix);
+    heads.setMatrixAt(placed, dummy.matrix);
+    placed++;
+  }
+  reeds.count = placed; heads.count = placed;
+  scene.add(reeds); scene.add(heads);
+  LL.reedMesh = reeds;
 };
