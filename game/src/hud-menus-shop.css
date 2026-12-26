@@ -1,0 +1,131 @@
+/* The Last Lantern — HUD, menus, map and shop styling. Warm parchment + amber glass. */
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { width: 100%; height: 100%; overflow: hidden; background: #10141f;
+  font-family: Georgia, "Times New Roman", serif; color: #f6ead2; }
+#game-canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+.hidden { display: none !important; }
+#vignette { position: fixed; inset: 0; pointer-events: none; z-index: 3;
+  background: radial-gradient(ellipse at center, transparent 58%, rgba(8,10,24,.42) 100%); }
+#speed-lines { position: fixed; inset: 0; pointer-events: none; z-index: 3; opacity: 0;
+  transition: opacity .25s;
+  background: radial-gradient(ellipse at center, transparent 52%, rgba(255,214,150,.20) 88%, rgba(255,190,110,.34) 100%); }
+#loading { position: fixed; inset: 0; z-index: 60; display: flex; align-items: center; justify-content: center;
+  background: #10141f; font-size: 22px; letter-spacing: .14em; color: #ffce8a; }
+
+/* ---------- HUD ---------- */
+#hud { position: fixed; inset: 0; z-index: 5; pointer-events: none; }
+#quest-tracker { position: absolute; top: 18px; left: 18px; max-width: 348px; padding: 13px 16px 11px;
+  background: linear-gradient(160deg, rgba(24,20,34,.82), rgba(24,20,34,.62));
+  border: 1px solid rgba(255,196,110,.55); border-left: 4px solid #ffb347; border-radius: 10px;
+  box-shadow: 0 8px 28px rgba(0,0,0,.45); backdrop-filter: blur(3px); }
+#quest-kind { font-size: 11px; letter-spacing: .3em; color: #ffb347; }
+#quest-title { font-size: 21px; line-height: 1.15; margin: 3px 0 4px; color: #fff3da; }
+#quest-desc { font-size: 13.5px; line-height: 1.35; color: #e8d9ba; }
+#quest-meta { display: flex; gap: 14px; margin-top: 7px; font-size: 14px; color: #ffd98f; }
+#quest-timer { color: #9fe8c0; }
+#quest-progress { margin-top: 7px; padding-top: 7px; border-top: 1px solid rgba(255,196,110,.3);
+  font-size: 12px; letter-spacing: .04em; color: #cdbb96; }
+#compass { position: absolute; top: 14px; left: 50%; transform: translateX(-50%); width: 340px; height: 30px;
+  overflow: hidden; text-align: center; border-radius: 15px;
+  background: rgba(20,18,32,.55); border: 1px solid rgba(255,196,110,.4); }
+#compass-strip { position: absolute; top: 5px; left: 50%; white-space: nowrap; font-size: 14px;
+  letter-spacing: .1em; color: #f2dfba; will-change: transform; }
+#compass-needle { position: absolute; top: 0; left: 50%; transform: translateX(-50%); color: #ffb347; font-size: 11px; }
+#minimap-wrap { position: absolute; top: 18px; right: 18px; text-align: center; }
+#minimap { border-radius: 50%; border: 2px solid rgba(255,196,110,.75);
+  box-shadow: 0 8px 28px rgba(0,0,0,.5), inset 0 0 30px rgba(0,0,0,.4); background: #17384a; }
+#minimap-label { margin-top: 4px; font-size: 11px; letter-spacing: .22em; color: #ffd98f;
+  text-shadow: 0 1px 4px #000; }
+#status-bar { position: absolute; right: 18px; bottom: 52px; display: flex; flex-direction: column;
+  align-items: flex-end; gap: 5px; font-size: 16px; text-shadow: 0 1px 5px #000; }
+#coins { color: #ffd24d; font-size: 20px; }
+#clock { color: #fff3da; }
+#weather { font-size: 13px; color: #bcd8e8; }
+#stamina-wrap { position: relative; width: 190px; height: 15px; border-radius: 8px; overflow: hidden;
+  background: rgba(10,12,22,.65); border: 1px solid rgba(159,232,192,.6); }
+#stamina-fill { height: 100%; width: 100%; background: linear-gradient(90deg, #57c98a, #9fe8c0); }
+#stamina-wrap span { position: absolute; inset: 0; text-align: center; font-size: 10px;
+  letter-spacing: .3em; color: #0c2417; line-height: 15px; font-weight: bold; }
+#controls-hint { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%);
+  white-space: nowrap; padding: 7px 16px; border-radius: 16px; font-size: 13.5px; color: #ecdcba;
+  background: rgba(20,18,32,.62); border: 1px solid rgba(255,196,110,.35); }
+#controls-hint b { color: #ffb347; }
+#interact-prompt { position: absolute; left: 50%; bottom: 22%; transform: translateX(-50%);
+  padding: 9px 20px; border-radius: 10px; font-size: 17px; color: #fff3da;
+  background: rgba(30,24,40,.85); border: 1px solid #ffb347; box-shadow: 0 6px 24px rgba(0,0,0,.5); }
+#interact-prompt b { display: inline-block; background: #ffb347; color: #2a1a05; border-radius: 5px;
+  padding: 1px 9px; margin-right: 8px; }
+#toast { position: absolute; left: 50%; top: 17%; transform: translateX(-50%); max-width: 640px;
+  text-align: center; padding: 13px 26px; border-radius: 12px; font-size: 19px; line-height: 1.35;
+  color: #fff3da; background: linear-gradient(160deg, rgba(46,32,18,.92), rgba(30,24,40,.9));
+  border: 1px solid #ffb347; box-shadow: 0 10px 36px rgba(0,0,0,.55); }
+#toast small { display: block; font-size: 14px; color: #ffd98f; margin-top: 3px; }
+#district-banner { position: absolute; left: 50%; top: 26%; transform: translateX(-50%);
+  text-align: center; text-shadow: 0 2px 14px #000; }
+#district-name { font-size: 46px; letter-spacing: .12em; color: #fff3da; }
+#district-sub { font-size: 17px; font-style: italic; color: #ffd98f; }
+
+/* ---------- Title screen ---------- */
+#title-screen { position: fixed; inset: 0; z-index: 10; display: flex; align-items: center;
+  background: linear-gradient(90deg, rgba(10,12,26,.78) 0%, rgba(10,12,26,.45) 46%, transparent 75%); }
+#title-card { margin-left: 6vw; width: 520px; max-width: 88vw; }
+#title-eyebrow { font-size: 12px; letter-spacing: .3em; color: #ffb347; }
+#title-card h1 { font-size: 74px; line-height: 1.02; color: #fff3da; margin: 8px 0 2px;
+  text-shadow: 0 4px 30px rgba(255,150,50,.45), 0 2px 8px #000; }
+#title-sub { font-size: 27px; font-style: italic; color: #ffd98f; }
+#title-blurb { margin: 16px 0 22px; font-size: 16.5px; line-height: 1.5; color: #f0e2c4;
+  text-shadow: 0 1px 6px #000; }
+.menu-btn { display: block; width: 330px; margin: 9px 0; padding: 13px 20px; text-align: left;
+  font-family: inherit; font-size: 19px; color: #f6ead2; cursor: pointer; border-radius: 10px;
+  background: linear-gradient(160deg, rgba(40,32,52,.88), rgba(26,22,40,.88));
+  border: 1px solid rgba(255,196,110,.55); transition: transform .12s, background .12s; }
+.menu-btn:hover { transform: translateX(6px); background: linear-gradient(160deg, rgba(92,58,24,.95), rgba(52,36,20,.95)); }
+.menu-btn.primary { background: linear-gradient(160deg, #c96a1e, #9c4a12); border-color: #ffd98f; color: #fff8ea; }
+#title-controls { margin-top: 18px; font-size: 13.5px; color: #d9c69c; text-shadow: 0 1px 5px #000; }
+
+/* ---------- Panels, map, shop ---------- */
+#panel, #map-screen, #shop { position: fixed; inset: 0; z-index: 12; display: flex;
+  align-items: center; justify-content: center; background: rgba(8,10,22,.55); }
+#panel-card, #map-card, #shop-card { width: 920px; max-width: 94vw; max-height: 92vh; overflow: auto;
+  padding: 22px 26px; border-radius: 16px; color: #3a2a16;
+  background: linear-gradient(165deg, #f7ecd2, #ecd9ae); border: 2px solid #b98a44;
+  box-shadow: 0 24px 70px rgba(0,0,0,.65); }
+#panel-tabs { display: flex; gap: 8px; margin-bottom: 16px; flex-wrap: wrap; }
+.tab { font-family: inherit; font-size: 16px; padding: 8px 16px; border-radius: 9px; cursor: pointer;
+  background: #e6cf9f; border: 1px solid #b98a44; color: #4a3418; }
+.tab.active { background: #9c4a12; color: #fff3da; }
+.tab.resume { margin-left: auto; background: #3f6b4a; color: #eaffef; border-color: #2c4d34; }
+#panel-body { font-size: 16px; line-height: 1.5; }
+#panel-body h2 { font-size: 26px; margin-bottom: 8px; color: #6b3d10; }
+#panel-body h3 { font-size: 18px; margin: 14px 0 5px; color: #6b3d10; }
+#panel-body .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 34px; }
+#panel-body .done { color: #7a6a4d; text-decoration: line-through; }
+#panel-body .current { font-weight: bold; color: #9c4a12; }
+#panel-body table { border-collapse: collapse; }
+#panel-body td { padding: 3px 18px 3px 0; }
+#panel-body td:first-child { font-weight: bold; color: #6b3d10; white-space: nowrap; }
+.big-stats { display: flex; gap: 12px; flex-wrap: wrap; margin: 12px 0; }
+.big-stats div { flex: 1; min-width: 118px; text-align: center; padding: 12px 6px; border-radius: 12px;
+  background: rgba(156,74,18,.12); border: 1px solid rgba(156,74,18,.4); }
+.big-stats b { display: block; font-size: 30px; color: #9c4a12; }
+.big-stats span { font-size: 12px; letter-spacing: .14em; }
+#map-head, #shop-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 20px; }
+#map-title, #shop-title { font-size: 30px; color: #6b3d10; }
+#map-sub, #shop-sub { font-size: 14.5px; color: #6a5636; margin: 3px 0 12px; }
+#fullmap { width: 100%; border-radius: 12px; border: 2px solid #b98a44; background: #17384a; cursor: pointer; }
+#map-legend { margin-top: 10px; font-size: 14px; color: #6a5636; text-align: center; }
+#btn-map-close, #btn-shop-close { font-family: inherit; font-size: 16px; padding: 9px 18px;
+  border-radius: 9px; cursor: pointer; background: #9c4a12; color: #fff3da; border: 1px solid #6b3d10; }
+#btn-shop-close { margin-top: 14px; }
+#shop-coins { font-size: 26px; color: #9c4a12; }
+#shop-items { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 6px; }
+.shop-item { padding: 14px 16px; border-radius: 12px; background: rgba(255,250,238,.75);
+  border: 1px solid #c8a25e; }
+.shop-item h3 { font-size: 19px; color: #6b3d10; }
+.shop-item p { font-size: 14px; color: #6a5636; margin: 4px 0 9px; line-height: 1.4; }
+.shop-item button { font-family: inherit; font-size: 15px; padding: 7px 16px; border-radius: 8px;
+  cursor: pointer; background: #3f6b4a; color: #eaffef; border: 1px solid #2c4d34; }
+.shop-item button:disabled { background: #b8a888; cursor: default; }
+.quality-row button { font-family: inherit; font-size: 15px; padding: 7px 16px; margin-right: 8px;
+  border-radius: 8px; cursor: pointer; background: #e6cf9f; border: 1px solid #b98a44; color: #4a3418; }
+.quality-row button.active { background: #9c4a12; color: #fff3da; }
