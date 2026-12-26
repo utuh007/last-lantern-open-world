@@ -130,7 +130,7 @@ LL.terrainBiomeColor = function (x, z, h, slope) {
   c.lerp(rock, LL.smoothstep(0.34, 0.72, slope));
   const snowLine = 47 - Math.max(0, -z - 120) * 0.05;
   if (h > snowLine) c.lerp(snow, LL.smoothstep(snowLine, snowLine + 17, h) * (1 - slope * 0.55));
-  const ao = 0.82 + 0.18 * LL.fbmNoise(x * 0.05, z * 0.05, 2); // vertex AO variation
+  const ao = 0.9 + 0.1 * LL.fbmNoise(x * 0.05, z * 0.05, 2); // gentle vertex AO
   c.multiplyScalar(ao);
   return c;
 };
@@ -156,16 +156,16 @@ LL.buildDisplacedTerrain = function (scene) {
   }
   geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
   const detail = LL.paintProceduralTexture(256, '#c9d2bd', [
-    { color: 'rgba(226,232,208,0.5)', count: 70, rMin: 14, rMax: 52 },
-    { color: 'rgba(158,170,140,0.45)', count: 60, rMin: 10, rMax: 42 },
+    { color: 'rgba(226,232,208,0.26)', count: 70, rMin: 14, rMax: 52 },
+    { color: 'rgba(158,170,140,0.24)', count: 60, rMin: 10, rMax: 42 },
   ], { count: 2200, size: 2, colors: ['#dde5cc', '#aebba0', '#c2cdb2'] });
-  detail.repeat.set(90, 90);
+  detail.repeat.set(150, 150);
   const mat = new THREE.MeshStandardMaterial({
     vertexColors: true, map: detail, roughness: 1,
     normalMap: LL.mat.rock.normalMap, normalScale: new THREE.Vector2(0.35, 0.35),
     bumpMap: LL.mat.road.bumpMap || null, bumpScale: 0.4, // parallax-occlusion approximation
   });
-  mat.map.repeat.set(90, 90);
+  mat.map.repeat.set(150, 150);
   const mesh = new THREE.Mesh(geo, mat);
   mesh.receiveShadow = true;
   mesh.name = 'displacedTerrainAmberIsles';
