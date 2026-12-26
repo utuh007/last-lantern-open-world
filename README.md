@@ -44,20 +44,27 @@ Boat: W/S sail, A/D steer. Glider: mouse or A/D steer, W dive, S climb.
 
 ## Graphics
 
-Heightmap-displaced terrain with smooth normals; procedural rock, moss, snow,
-road, grass, sand and wood textures with generated normal and roughness maps;
-alpha-cut leaf-card foliage with a translucency (subsurface) approximation;
-GPU instancing for trees, grass, rocks and lanterns; PCF soft directional
-shadows with a two-range cascade approximation; animated-normal water with
-fresnel rim, shoreline caustics and ripple rings; mirrored beacon reflections
-plus a periodic CubeCamera dynamic-reflection probe; layered volumetric valley
-fog, god-ray shafts and volumetric chimney smoke; emissive beacons with
-additive glow (bloom approximation); clearcoat-flake boat paint and lantern
-metal; vertex ambient occlusion with contact shadows; fresnel rim light;
-speed trails with an FOV kick (motion-blur approximation); ACES filmic tone
-mapping with sRGB output. High-detail procedural rock and wood stand in for
-photoscanned assets so the game ships as static files with no downloads.
-Quality (Low / Medium / High) is in Settings.
+Stylized-realistic PBR in the browser, all assets procedural. Ridged-noise
+displaced mountains with snow caps and sedimentary strata; 512px procedural
+rock, moss, snow, road, grass, sand and wood textures with generated normal
+and roughness maps; alpha-cut leaf-card foliage and shore reeds with a
+translucency (subsurface) approximation; GPU instancing for trees, grass,
+rocks, reeds and lanterns; PCF soft directional shadows with a two-range
+cascade approximation; two-layer animated-normal water with fresnel rim,
+sun-path glitter, shoreline caustics and ripple rings; mirrored beacon
+reflections plus a periodic CubeCamera probe that also feeds PBR environment
+lighting; layered volumetric valley fog, god-ray shafts and volumetric
+chimney smoke; emissive beacons with additive glow (bloom approximation);
+clearcoat-flake boat paint and lantern metal; vertex ambient occlusion with
+contact shadows; fresnel rim light; speed trails with an FOV kick
+(motion-blur approximation); ACES filmic tone mapping with sRGB output.
+High-detail procedural rock and wood stand in for photoscanned assets so the
+game ships as static files with no downloads. Quality (Low / Medium / High)
+is in Settings; Low disables shadows and dense grass/reeds.
+
+Navigation: the minimap arrow, compass, full map and quest-tracker arrow all
+share one bearing convention (north up) — follow the golden route and the
+distance counts down.
 
 ## Run
 
