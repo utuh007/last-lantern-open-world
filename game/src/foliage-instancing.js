@@ -50,8 +50,8 @@ LL.scatterPointOnLand = function (opts) {
 };
 
 LL.buildInstancedTrees = function (scene) {
-  const broadTex = LL.makeLeafCardTexture('#356324', '#5d8f3a');
-  const pineTex = LL.makeLeafCardTexture('#1f4630', '#38663f');
+  const broadTex = LL.makeLeafCardTexture('#2c4f24', '#4a7034');
+  const pineTex = LL.makeLeafCardTexture('#1c3d2c', '#2f5738');
   const autumnTex = LL.makeLeafCardTexture('#9a551f', '#c07f2e');
   LL.leafMaterials = [
     LL.createLeafTranslucencyMaterial(broadTex, 0xffffff),
@@ -59,22 +59,38 @@ LL.buildInstancedTrees = function (scene) {
     LL.createLeafTranslucencyMaterial(autumnTex, 0xffffff),
   ];
   // crossed alpha-cut cards = one canopy; instanced hundreds of times
+  // clustered canopy: offset card groups, never one lollipop disc
   const canopyGeos = [];
-  for (let i = 0; i < 3; i++) { // wide lower canopy layer
-    const g = new THREE.PlaneGeometry(6.4, 5.6);
-    g.rotateY(i * Math.PI / 3);
-    g.translate(0, 4.1, 0);
-    canopyGeos.push(g);
-  }
-  for (let i = 0; i < 3; i++) { // smaller crown layer: trees read layered, not discs
-    const g = new THREE.PlaneGeometry(4.3, 4.1);
-    g.rotateY(i * Math.PI / 3 + 0.5);
-    g.translate(0, 6.3, 0);
-    canopyGeos.push(g);
+  for (const [ox, oy, oz, s] of [[0, 4.6, 0, 6.2], [-1.7, 3.9, 0.7, 4.4], [1.8, 4.1, -0.6, 4.6], [0.3, 6.6, 0.4, 4.2]]) {
+    for (let i = 0; i < 3; i++) {
+      const g = new THREE.PlaneGeometry(s, s * 0.88);
+      g.rotateY(i * Math.PI / 3 + ox);
+      g.translate(ox, oy, oz);
+      canopyGeos.push(g);
+    }
   }
   const canopyGeo = LL.mergeGeometriesSimple(canopyGeos);
-  const trunkGeo = new THREE.CylinderGeometry(0.3, 0.58, 5.6, 7);
-  trunkGeo.translate(0, 2.8, 0);
+  // pine: three stacked tapered tiers of alpha cards
+  const pineGeos = [];
+  for (const [oy, s] of [[3.4, 5.4], [5.4, 4.2], [7.3, 2.9]]) {
+    for (let i = 0; i < 3; i++) {
+      const g = new THREE.PlaneGeometry(s, 3.4);
+      g.rotateY(i * Math.PI / 3 + oy);
+      g.translate(0, oy, 0);
+      pineGeos.push(g);
+    }
+  }
+  const pineGeo = LL.mergeGeometriesSimple(pineGeos);
+  // tapered trunk with two angled branches merged in
+  const trunkParts = [];
+  const trunkMain = new THREE.CylinderGeometry(0.26, 0.62, 5.8, 8);
+  trunkMain.translate(0, 2.9, 0); trunkParts.push(trunkMain);
+  for (const side of [-1, 1]) {
+    const br = new THREE.CylinderGeometry(0.09, 0.2, 2.6, 6);
+    br.translate(0, 1.3, 0); br.rotateZ(side * 0.85); br.translate(side * 0.25, 4.1, 0);
+    trunkParts.push(br);
+  }
+  const trunkGeo = LL.mergeGeometriesSimple(trunkParts);
 
   const kinds = [
     { mat: LL.leafMaterials[0], count: 480, scale: [0.85, 1.55], opts: { maxH: 44 } },
@@ -96,7 +112,7 @@ LL.buildInstancedTrees = function (scene) {
   trunks.castShadow = true; trunks.name = 'instancedTreeTrunks';
   let ti = 0;
   kinds.forEach((kind, ki) => {
-    const canopy = new THREE.InstancedMesh(canopyGeo, kind.mat, placements[ki].length);
+    const canopy = new THREE.InstancedMesh(ki === 1 ? pineGeo : canopyGeo, kind.mat, placements[ki].length);
     canopy.castShadow = true;
     canopy.name = 'instancedAlphaCutCanopy' + ki;
     placements[ki].forEach((p, i) => {
@@ -148,11 +164,11 @@ LL.makeGrassBladeTexture = function () {
     const x = size * 0.08 + rng() * size * 0.84;
     const h = size * (0.45 + rng() * 0.52);
     const lean = (rng() - 0.5) * 46;
-    const w = 3 + rng() * 5;
+    const w = 1.6 + rng() * 2.6;
     const grad = ctx.createLinearGradient(0, size, 0, size - h);
-    grad.addColorStop(0, '#3d5c28');
-    grad.addColorStop(0.6, rng() < 0.5 ? '#5d843c' : '#6f9c46');
-    grad.addColorStop(1, rng() < 0.4 ? '#a9b95c' : '#7fae4e');
+    grad.addColorStop(0, '#2e4423');
+    grad.addColorStop(0.6, rng() < 0.5 ? '#465f30' : '#526e36');
+    grad.addColorStop(1, rng() < 0.4 ? '#7d8a4c' : '#5f7d3e');
     ctx.fillStyle = grad;
     ctx.beginPath();
     ctx.moveTo(x - w, size);
@@ -167,13 +183,13 @@ LL.makeGrassBladeTexture = function () {
 
 LL.buildInstancedGrassAndFlowers = function (scene) {
   const bladeTex = LL.makeGrassBladeTexture();
-  const tuftGeo = LL.mergeGeometriesSimple([0, 1, 2].map((i) => {
-    const g = new THREE.PlaneGeometry(1.55, 1.3);
-    g.rotateY(i * Math.PI / 3); g.translate(0, 0.58, 0);
+  const tuftGeo = LL.mergeGeometriesSimple([0, 1, 2, 3].map((i) => {
+    const g = new THREE.PlaneGeometry(0.95, 0.8);
+    g.rotateY(i * Math.PI / 4); g.translate(0, 0.34, 0);
     return g;
   }));
   const grassMat = new THREE.MeshLambertMaterial({
-    map: bladeTex, alphaTest: 0.22, side: THREE.DoubleSide, emissive: 0x1e3310, emissiveIntensity: 0.3,
+    map: bladeTex, alphaTest: 0.5, side: THREE.DoubleSide, emissive: 0x14240c, emissiveIntensity: 0.1,
   });
   const COUNT = 8500;
   const grass = new THREE.InstancedMesh(tuftGeo, grassMat, COUNT);
@@ -185,7 +201,7 @@ LL.buildInstancedGrassAndFlowers = function (scene) {
     if (!p) continue;
     dummy.position.set(p.x, p.h - 0.08, p.z);
     dummy.rotation.set(0, LL.rand() * 6.28, 0);
-    dummy.scale.setScalar(LL.randRange(0.62, 1.18));
+    dummy.scale.setScalar(LL.randRange(0.55, 0.95));
     dummy.updateMatrix();
     grass.setMatrixAt(placed++, dummy.matrix);
   }
