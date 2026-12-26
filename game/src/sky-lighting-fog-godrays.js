@@ -6,7 +6,7 @@
 
 LL.applyAcesFilmicToneMapping = function (renderer) {
   renderer.toneMapping = THREE.ACESFilmicToneMapping;   // ACES filmic tone mapping
-  renderer.toneMappingExposure = 1.0;
+  renderer.toneMappingExposure = 1.08;
   renderer.outputEncoding = THREE.sRGBEncoding;
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;     // soft shadows
@@ -100,8 +100,8 @@ LL.buildVolumetricValleyFog = function (scene) {
 LL.buildGodRayShafts = function (scene) {
   const group = new THREE.Group(); group.name = 'godRayLightShafts';
   LL.godRays = [];
-  const shaftGeo = new THREE.CylinderGeometry(1.1, 4.2, 54, 10, 1, true);
-  const spots = [[70, -58], [38, -14], [96, -30], [-120, 30], [210, -60], [-248, 188], [150, 112]];
+  const shaftGeo = new THREE.CylinderGeometry(0.55, 2.1, 46, 10, 1, true);
+  const spots = [[70, -58], [38, -14], [96, -30], [-120, 30], [210, -60], [150, 112]];
   for (const [x, z] of spots) {
     const mat = new THREE.MeshBasicMaterial({
       color: 0xffd9a0, transparent: true, opacity: 0.1, depthWrite: false,
@@ -123,7 +123,7 @@ LL.buildProceduralClouds = function (scene) {
   for (let i = 0; i < 34; i++) {
     const mat = new THREE.SpriteMaterial({
       map: LL.cloudTexture, transparent: true, depthWrite: false,
-      opacity: LL.randRange(0.32, 0.62), color: 0xfff4e2, fog: false,
+      opacity: LL.randRange(0.42, 0.72), color: 0xfff4e2, fog: false,
     });
     const cloud = new THREE.Sprite(mat);
     const s = LL.randRange(150, 340);
@@ -178,7 +178,7 @@ LL.updateDayNightCycle = function (scene, dt, focus) {
   L.hemi.color.copy(top).lerp(new THREE.Color(0xffffff), 0.35);
 
   if (LL.godRays) for (const shaft of LL.godRays) {
-    shaft.material.opacity = 0.05 * duskFactor + 0.016 * st.dayFactor;
+    shaft.material.opacity = 0.028 * duskFactor + 0.008 * st.dayFactor;
     shaft.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0),
       st.sunDir.clone().negate().add(new THREE.Vector3(0, 0.55, 0)).normalize());
   }
