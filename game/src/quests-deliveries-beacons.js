@@ -123,10 +123,10 @@ LL.buildStarShards = function (scene) {
 LL.buildRouteMemoryTrail = function (scene) {
   LL.trailPoints = [];
   const MAX = 1400;
-  const discGeo = new THREE.PlaneGeometry(3.4, 3.4);
+  const discGeo = new THREE.PlaneGeometry(4.6, 4.6);
   discGeo.rotateX(-Math.PI / 2);
   const discMat = new THREE.MeshBasicMaterial({
-    map: LL.smokeTexture, color: 0xffb347, transparent: true, opacity: 0.55,
+    map: LL.glowTexture, color: 0xffc93c, transparent: true, opacity: 0.9,
     depthWrite: false, blending: THREE.AdditiveBlending,
   });
   LL.trailDiscs = new THREE.InstancedMesh(discGeo, discMat, MAX);
@@ -144,7 +144,7 @@ LL.recordRouteMemoryPoint = function (x, z, force) {
   if (pts.length > LL.trailMax) pts.shift();
   const dummy = new THREE.Object3D();
   pts.forEach(([px, pz], i) => {
-    dummy.position.set(px, Math.max(LL.heightAt(px, pz), 0.25) + 0.22, pz);
+    dummy.position.set(px, Math.max(LL.heightAt(px, pz), 0.25) + 1.05, pz);
     dummy.scale.setScalar(0.8 + (i / Math.max(1, pts.length)) * 0.5);
     dummy.updateMatrix();
     LL.trailDiscs.setMatrixAt(i, dummy.matrix);
