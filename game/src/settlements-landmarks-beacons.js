@@ -60,6 +60,24 @@ LL.buildVillageHouse = function (w, d, wallH, roofMat, wallMat) {
     house.add(frame);
     const sill = frame.clone(); sill.position.y -= 1.44; house.add(sill);
   }
+  // side windows + door lantern: houses glow warm from every approach angle
+  for (const sx of [-1, 1]) {
+    const sideWin = new THREE.Mesh(new THREE.BoxGeometry(0.14, 1.15, 1), LL.mat.windowGlow);
+    sideWin.position.set(sx * (w / 2 + 0.06), 0.9 + wallH * 0.58, 0);
+    house.add(sideWin);
+    const shutter = new THREE.Mesh(new THREE.BoxGeometry(0.1, 1.3, 0.42), LL.mat.woodDark);
+    shutter.position.set(sx * (w / 2 + 0.05), 0.9 + wallH * 0.58, 0.78);
+    house.add(shutter);
+  }
+  const doorLamp = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.44, 0.34), LL.mat.windowGlow);
+  doorLamp.position.set(1.05, 3.1, d / 2 + 0.32);
+  house.add(doorLamp);
+  const lampArm = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.12, 0.7), LL.mat.woodDark);
+  lampArm.position.set(1.05, 3.42, d / 2 + 0.12);
+  house.add(lampArm);
+  const ridge = new THREE.Mesh(new THREE.BoxGeometry(w * 0.62, 0.3, 0.42), LL.mat.woodDark);
+  ridge.position.y = 0.9 + wallH + roofH - 0.18;
+  house.add(ridge);
   const chimney = new THREE.Mesh(new THREE.BoxGeometry(0.85, 2.4, 0.85), LL.mat.stone);
   chimney.position.set(w * 0.28, 0.9 + wallH + roofH * 0.52, -d * 0.18);
   chimney.castShadow = true;
@@ -98,6 +116,31 @@ LL.buildMarketStall = function (canopyColor) {
       stall.add(fruit);
     }
   }
+  // hanging lantern + cloth bolts + painted sign: the stall reads as a shop
+  const lamp = new THREE.Mesh(new THREE.OctahedronGeometry(0.3), LL.mat.beaconFlame.clone());
+  lamp.material.emissiveIntensity = 1.8;
+  lamp.position.set(0, 3.05, 0.95);
+  stall.add(lamp);
+  const lampGlow = new THREE.Sprite(new THREE.SpriteMaterial({
+    map: LL.glowTexture, transparent: true, opacity: 0.5, depthWrite: false,
+    blending: THREE.AdditiveBlending, color: 0xffb347,
+  }));
+  lampGlow.scale.set(3.4, 3.4, 1); lampGlow.position.copy(lamp.position);
+  stall.add(lampGlow);
+  LL.lanternGlowSprites.push(lampGlow);
+  for (let c = 0; c < 3; c++) {
+    const bolt = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, 1.7, 8),
+      new THREE.MeshStandardMaterial({ color: fruitColors[(c + 1) % 4], roughness: 0.9 }));
+    bolt.rotation.z = Math.PI / 2;
+    bolt.position.set(-1.3 + c * 1.3, 1.62, -0.62);
+    stall.add(bolt);
+  }
+  const signBoard = new THREE.Mesh(new THREE.BoxGeometry(3.1, 0.72, 0.14),
+    [LL.mat.woodDark, LL.mat.woodDark, LL.mat.woodDark, LL.mat.woodDark,
+     new THREE.MeshStandardMaterial({ map: LL.makeSignTexture('OUTFITTERS'), roughness: 0.85 }),
+     LL.mat.woodDark]);
+  signBoard.position.set(0, 3.32, 1.02);
+  stall.add(signBoard);
   return stall;
 };
 
@@ -180,6 +223,27 @@ LL.buildVillages = function (scene) {
           .applyAxisAngle(new THREE.Vector3(0, 1, 0), house.rotation.y);
         LL.smokeEmitters.push(new THREE.Vector3(hx + top.x, gy - 0.55 + top.y, hz + top.z));
       }
+    }
+    // low fences edging the plaza gardens, posts seated on the ground
+    for (let i = 0; i < 14; i++) {
+      const ang = (i / 14) * Math.PI * 2 + 0.22;
+      if (i % 4 === 0) continue; // gaps where paths leave the plaza
+      const fx = v.x + Math.cos(ang) * 19.5, fz = v.z + Math.sin(ang) * 19.5;
+      const fy = LL.heightAt(fx, fz);
+      const fence = new THREE.Group();
+      for (const off of [-1.7, 0, 1.7]) {
+        const post = new THREE.Mesh(new THREE.BoxGeometry(0.2, 1.25, 0.2), LL.mat.woodDark);
+        post.position.set(off, 0.62, 0);
+        fence.add(post);
+      }
+      for (const ry of [0.55, 1.02]) {
+        const rail = new THREE.Mesh(new THREE.BoxGeometry(3.9, 0.16, 0.12), LL.mat.wood);
+        rail.position.y = ry;
+        fence.add(rail);
+      }
+      fence.position.set(fx, fy - 0.05, fz);
+      fence.rotation.y = -ang + Math.PI / 2;
+      group.add(fence);
     }
     // signpost at the plaza edge with the painted district name
     const sign = new THREE.Group();
