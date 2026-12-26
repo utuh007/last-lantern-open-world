@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Last Lantern — Courier of the Amber Isles</title>
+<link rel="stylesheet" href="src/hud-menus-shop.css">
+</head>
+<body>
+<canvas id="game-canvas"></canvas>
+
+<div id="vignette"></div>
+<div id="speed-lines"></div>
+
+<!-- Heads-up display: quest, compass, minimap, stamina, coins, clock -->
+<div id="hud" class="hidden">
+  <div id="quest-tracker">
+    <div id="quest-kind">MAIN QUEST</div>
+    <div id="quest-title">Relight the Emberport Beacon</div>
+    <div id="quest-desc">Follow the golden route. Your travelled path lights up forever.</div>
+    <div id="quest-meta"><span id="quest-distance">0 m</span><span id="quest-timer"></span></div>
+    <div id="quest-progress">Beacons 0/7 · Deliveries 0/12 · Landmarks 0/24 · Shards 0/60</div>
+  </div>
+  <div id="compass"><div id="compass-strip">W&nbsp;&nbsp;&nbsp;·&nbsp;&nbsp;&nbsp;NW&nbsp;&nbsp;&nbsp;·&nbsp;&nbsp;&nbsp;N&nbsp;&nbsp;&nbsp;·&nbsp;&nbsp;&nbsp;NE&nbsp;&nbsp;&nbsp;·&nbsp;&nbsp;&nbsp;E&nbsp;&nbsp;&nbsp;·&nbsp;&nbsp;&nbsp;SE&nbsp;&nbsp;&nbsp;·&nbsp;&nbsp;&nbsp;S&nbsp;&nbsp;&nbsp;·&nbsp;&nbsp;&nbsp;SW&nbsp;&nbsp;&nbsp;·&nbsp;&nbsp;&nbsp;W</div><div id="compass-needle">▼</div></div>
+  <div id="minimap-wrap">
+    <canvas id="minimap" width="196" height="196"></canvas>
+    <div id="minimap-label">AMBER ISLES · M = MAP</div>
+  </div>
+  <div id="status-bar">
+    <div id="coins">◉ 40</div>
+    <div id="clock">☀ 16:40</div>
+    <div id="weather">Clear · light wind</div>
+    <div id="stamina-wrap"><div id="stamina-fill"></div><span>STAMINA</span></div>
+  </div>
+  <div id="controls-hint">WASD move · Shift sprint · Space jump · Mouse drag camera · Scroll zoom · <b>E</b> talk / use · <b>F</b> boat &amp; glider · <b>M</b> map · <b>Esc</b> pause</div>
+  <div id="interact-prompt" class="hidden">E</div>
+  <div id="toast" class="hidden"></div>
+  <div id="district-banner" class="hidden"><div id="district-name">Emberport</div><div id="district-sub">Harbour of first light</div></div>
+</div>
+
+<!-- Title screen over the live world -->
+<div id="title-screen">
+  <div id="title-card">
+    <div id="title-eyebrow">AN OPEN WORLD OF SIX DISTRICTS · SEVEN BEACONS · ONE LANTERN</div>
+    <h1>The Last Lantern</h1>
+    <div id="title-sub">Courier of the Amber Isles</div>
+    <p id="title-blurb">Cross the isles on foot, by boat and by glider. Deliver parcels, discover
+    24 landmarks, gather 60 star shards and relight all 7 beacons — every road you
+    travel lights up behind you, forever, on the land and on your map.</p>
+    <button id="btn-new" class="menu-btn primary">▶&nbsp; New Journey</button>
+    <button id="btn-continue" class="menu-btn">Continue</button>
+    <button id="btn-how" class="menu-btn">How to Play</button>
+    <button id="btn-settings" class="menu-btn">Settings &amp; Graphics</button>
+    <div id="title-controls">WASD move · Shift sprint · Space jump · E talk / use · F boat &amp; glider · M map · Esc pause · Mouse drag = camera</div>
+  </div>
+</div>
+
+<!-- Pause / journal / upgrades / settings panel -->
+<div id="panel" class="hidden">
+  <div id="panel-card">
+    <div id="panel-tabs">
+      <button data-tab="journal" class="tab active">Journal</button>
+      <button data-tab="upgrades" class="tab">Upgrades</button>
+      <button data-tab="how" class="tab">How to Play</button>
+      <button data-tab="settings" class="tab">Settings</button>
+      <button id="btn-resume" class="tab resume">▶ Resume (Esc)</button>
+    </div>
+    <div id="panel-body"></div>
+  </div>
+</div>
+
+<!-- Full map -->
+<div id="map-screen" class="hidden">
+  <div id="map-card">
+    <div id="map-head">
+      <div><div id="map-title">Map of the Amber Isles</div>
+      <div id="map-sub">Golden line = your route to the task · glowing trail = roads you have lit · click a discovered shrine to fast-travel</div></div>
+      <button id="btn-map-close">Close (M)</button>
+    </div>
+    <canvas id="fullmap" width="880" height="620"></canvas>
+    <div id="map-legend">◆ beacon&nbsp;&nbsp;● village&nbsp;&nbsp;✦ landmark&nbsp;&nbsp;✧ shrine (fast travel)&nbsp;&nbsp;▲ you&nbsp;&nbsp;· undiscovered places stay dim until you reach them</div>
+  </div>
+</div>
+
+<!-- Village shop -->
+<div id="shop" class="hidden">
+  <div id="shop-card">
+    <div id="shop-head"><div><div id="shop-title">Sunmarket Outfitters</div>
+    <div id="shop-sub">Spend courier coins. Upgrades are permanent.</div></div>
+    <div id="shop-coins">◉ 40</div></div>
+    <div id="shop-items"></div>
+    <button id="btn-shop-close">Leave shop (Esc)</button>
+  </div>
+</div>
+
+<div id="loading">Lighting the lantern…</div>
+
+<script src="vendor/three.min.js"></script>
+<script src="src/procedural-noise-textures.js"></script>
+<script src="src/world-terrain-displacement.js"></script>
+<script src="src/sky-lighting-fog-godrays.js"></script>
+<script src="src/water-reflection-caustics.js"></script>
+<script src="src/foliage-instancing.js"></script>
+<script src="src/settlements-landmarks-beacons.js"></script>
+<script src="src/character-courier.js"></script>
+<script src="src/vehicles-boat-glider.js"></script>
+<script src="src/npc-wildlife-weather.js"></script>
+<script src="src/quests-deliveries-beacons.js"></script>
+<script src="src/map-minimap-route-memory.js"></script>
+<script src="src/audio-ambience.js"></script>
+<script src="src/hud-menus-shop.js"></script>
+<script src="src/main-game-loop.js"></script>
+</body>
+</html>
