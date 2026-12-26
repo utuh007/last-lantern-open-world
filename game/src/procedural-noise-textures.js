@@ -278,9 +278,9 @@ LL.buildProceduralMaterials = function () {
     lanternMetal: new THREE.MeshPhysicalMaterial({ color: 0x8a5a20, roughness: 0.3, metalness: 0.85,
       clearcoat: 0.7, clearcoatRoughness: 0.25 }),
     goldTrim: new THREE.MeshStandardMaterial({ color: 0xd9a441, roughness: 0.28, metalness: 0.9 }),
-    windowGlow: new THREE.MeshStandardMaterial({ color: 0x442200, emissive: 0xffb347, emissiveIntensity: 1.6 }),
+    windowGlow: new THREE.MeshStandardMaterial({ color: 0x442200, emissive: 0xffb347, emissiveIntensity: 2.3 }),
     beaconFlame: new THREE.MeshStandardMaterial({ color: 0x331a00, emissive: 0xff9a2e, emissiveIntensity: 3.2 }),
-    shard: new THREE.MeshStandardMaterial({ color: 0x224455, emissive: 0x7fe8ff, emissiveIntensity: 1.8, roughness: 0.2 }),
+    shard: new THREE.MeshStandardMaterial({ color: 0x14506b, emissive: 0x2fb9e8, emissiveIntensity: 1.15, roughness: 0.2 }),
   };
   LL.glowTexture = LL.makeSoftDiscTexture('rgba(255,220,160,1)', 'rgba(255,150,50,0.35)');
   LL.smokeTexture = LL.makeSoftDiscTexture('rgba(235,232,228,0.55)', 'rgba(200,198,196,0.22)');
