@@ -73,7 +73,7 @@ LL.paintProceduralTexture = function (size, base, blotches, speckle, painter) {
   }
   const tex = new THREE.CanvasTexture(cv);
   tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
-  tex.anisotropy = 4;
+  tex.anisotropy = 8;
   tex.encoding = THREE.sRGBEncoding;
   return tex;
 };
@@ -121,15 +121,15 @@ LL.makeRoughnessMap = function (size, base, variation) {
 
 // Alpha-cut leaf card: drawn leaf clusters with transparent gaps (alphaTest foliage).
 LL.makeLeafCardTexture = function (hueA, hueB) {
-  const size = 256;
+  const size = 512;
   const cv = document.createElement('canvas'); cv.width = cv.height = size;
   const ctx = cv.getContext('2d');
   const rng = LL.makeSeededRandom(hueA.length * 31337);
   ctx.clearRect(0, 0, size, size);
-  for (let i = 0; i < 460; i++) {
-    const ang = rng() * 6.2832, rad = Math.pow(rng(), 0.6) * size * 0.46;
+  for (let i = 0; i < 1500; i++) {
+    const ang = rng() * 6.2832, rad = Math.pow(rng(), 0.55) * size * 0.47;
     const x = size / 2 + Math.cos(ang) * rad, y = size / 2 + Math.sin(ang) * rad * 0.92;
-    const s = 7 + rng() * 15, rot = rng() * 6.2832;
+    const s = 9 + rng() * 22, rot = rng() * 6.2832;
     ctx.save(); ctx.translate(x, y); ctx.rotate(rot);
     ctx.fillStyle = rng() < 0.55 ? hueA : hueB;
     ctx.globalAlpha = 0.85 + rng() * 0.15;
@@ -156,16 +156,27 @@ LL.makeSoftDiscTexture = function (inner, outer) {
 
 // Build the full procedural material library once.
 LL.buildProceduralMaterials = function () {
-  const grassTex = LL.paintProceduralTexture(256, '#5d8a3c', [
+  const grassTex = LL.paintProceduralTexture(512, '#55763a', [
     { color: 'rgba(122,168,72,0.55)', count: 90, rMin: 14, rMax: 52 },
     { color: 'rgba(66,104,44,0.55)', count: 80, rMin: 12, rMax: 44 },
     { color: 'rgba(168,178,84,0.35)', count: 40, rMin: 8, rMax: 30 },
   ], { count: 2600, size: 2.2, colors: ['#7fae4e', '#4c7434', '#a9b95c', '#679647'] });
-  const rockTex = LL.paintProceduralTexture(256, '#7d7a72', [
+  const rockTex = LL.paintProceduralTexture(512, '#76726a', [
     { color: 'rgba(96,94,88,0.6)', count: 70, rMin: 16, rMax: 60 },
     { color: 'rgba(158,152,140,0.5)', count: 60, rMin: 10, rMax: 42 },
     { color: 'rgba(88,104,70,0.4)', count: 34, rMin: 8, rMax: 30 },
-  ], { count: 1800, size: 2.6, colors: ['#5d5b54', '#99948a', '#6d7a5c'] }, (ctx, size, rng) => {
+  ], { count: 5200, size: 2.6, colors: ['#5d5b54', '#99948a', '#6d7a5c'] }, (ctx, size, rng) => {
+    // sedimentary strata bands, wavy like real cliff faces
+    for (let band = 0; band < 9; band++) {
+      const y0 = band * size / 9;
+      ctx.fillStyle = band % 2 ? 'rgba(70,66,60,0.28)' : 'rgba(172,164,150,0.2)';
+      ctx.beginPath(); ctx.moveTo(0, y0);
+      for (let x = 0; x <= size; x += 32) {
+        ctx.lineTo(x, y0 + Math.sin(x * 0.02 + band * 2.4) * 7);
+      }
+      ctx.lineTo(size, y0 + size / 9); ctx.lineTo(0, y0 + size / 9);
+      ctx.closePath(); ctx.fill();
+    }
     ctx.strokeStyle = 'rgba(52,50,46,0.5)'; ctx.lineWidth = 1.4;
     for (let i = 0; i < 26; i++) { // cracks
       let x = rng() * size, y = rng() * size;
@@ -174,19 +185,19 @@ LL.buildProceduralMaterials = function () {
       ctx.stroke();
     }
   });
-  const mossTex = LL.paintProceduralTexture(256, '#4e7040', [
+  const mossTex = LL.paintProceduralTexture(512, '#47653c', [
     { color: 'rgba(110,150,74,0.55)', count: 80, rMin: 12, rMax: 44 },
     { color: 'rgba(52,84,52,0.6)', count: 70, rMin: 10, rMax: 40 },
   ], { count: 2200, size: 2, colors: ['#6f9a52', '#3e5f38', '#8fae5e'] });
-  const snowTex = LL.paintProceduralTexture(256, '#eef3f8', [
+  const snowTex = LL.paintProceduralTexture(512, '#eef3f8', [
     { color: 'rgba(205,220,238,0.55)', count: 60, rMin: 18, rMax: 64 },
     { color: 'rgba(255,255,255,0.7)', count: 50, rMin: 12, rMax: 44 },
   ], { count: 900, size: 1.6, colors: ['#ffffff', '#d7e5f2'] });
-  const sandTex = LL.paintProceduralTexture(256, '#d9bc82', [
+  const sandTex = LL.paintProceduralTexture(512, '#d3b982', [
     { color: 'rgba(238,214,158,0.55)', count: 60, rMin: 16, rMax: 54 },
     { color: 'rgba(188,152,96,0.45)', count: 50, rMin: 12, rMax: 42 },
   ], { count: 2400, size: 1.8, colors: ['#eed9a4', '#c4a068', '#fff0c4'] });
-  const roadTex = LL.paintProceduralTexture(256, '#9a7c54', [
+  const roadTex = LL.paintProceduralTexture(512, '#93744e', [
     { color: 'rgba(176,144,100,0.55)', count: 70, rMin: 14, rMax: 48 },
     { color: 'rgba(122,96,64,0.55)', count: 60, rMin: 10, rMax: 38 },
   ], { count: 2000, size: 2.4, colors: ['#b08c5c', '#7d6242', '#c8a878', '#8f8578'] }, (ctx, size, rng) => {
@@ -202,7 +213,7 @@ LL.buildProceduralMaterials = function () {
       ctx.beginPath(); ctx.ellipse(rng() * size, rng() * size, 2 + rng() * 4, 1.5 + rng() * 3, rng() * 3, 0, 6.2832); ctx.fill();
     }
   });
-  const woodTex = LL.paintProceduralTexture(256, '#8a6238', [
+  const woodTex = LL.paintProceduralTexture(512, '#82603a', [
     { color: 'rgba(112,76,42,0.5)', count: 40, rMin: 16, rMax: 50 },
   ], { count: 500, size: 2, colors: ['#6f4c2a', '#a67c48'] }, (ctx, size, rng) => {
     for (let p = 0; p < 4; p++) { // planks with grain
@@ -219,13 +230,13 @@ LL.buildProceduralMaterials = function () {
       }
     }
   });
-  const plasterTex = LL.paintProceduralTexture(256, '#f0e4c8', [
-    { color: 'rgba(224,204,168,0.35)', count: 50, rMin: 16, rMax: 56 },
-    { color: 'rgba(250,244,226,0.5)', count: 40, rMin: 12, rMax: 44 },
-  ], { count: 500, size: 2, colors: ['#e2d2ae', '#f8f0dc'] });
-  const roofTex = LL.paintProceduralTexture(256, '#a34a2e', [], { count: 400, size: 2, colors: ['#8c3c24', '#bc5c38'] },
+  const plasterTex = LL.paintProceduralTexture(512, '#f0e5cb', [
+    { color: 'rgba(226,208,174,0.16)', count: 60, rMin: 24, rMax: 90 },
+    { color: 'rgba(252,246,230,0.22)', count: 50, rMin: 18, rMax: 70 },
+  ], { count: 700, size: 1.6, colors: ['#e8dcc0', '#f8f0dc'] });
+  const roofTex = LL.paintProceduralTexture(512, '#9a4a30', [], { count: 1200, size: 2.4, colors: ['#843c26', '#b25c38', '#6e4a3a'] },
     (ctx, size, rng) => { // curved roof tiles in rows
-      const rows = 6, cols = 8;
+      const rows = 9, cols = 12;
       for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
         const x = c * size / cols, y = r * size / rows;
         const g = ctx.createLinearGradient(x, y, x + size / cols, y);
