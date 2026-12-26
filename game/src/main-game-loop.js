@@ -3,7 +3,7 @@
 // glider traversal, quest completion, discovery, interactions and the loop.
 'use strict';
 
-LL.VERSION = 'last-lantern-v1';
+LL.VERSION = 'last-lantern-v2';
 LL.quality = 'high';
 LL.mode = 'title'; // title | play
 LL.player = {
@@ -152,7 +152,7 @@ LL.setBeaconLit = function (index, lit, silent) {
   b.glow.material.opacity = lit ? 0.85 : 0;
   b.beam.material.opacity = lit ? 0.13 : 0;
   if (LL.reflectionStreaks && LL.reflectionStreaks[index]) {
-    LL.reflectionStreaks[index].material.opacity = lit ? 0.4 : 0;
+    LL.reflectionStreaks[index].material.opacity = lit ? 0.58 : 0;
   }
   if (lit && !silent) LL.playBeaconIgnition();
 };
@@ -434,6 +434,10 @@ LL.updateBoatMovement = function (dt, time) {
   LL.courier.position.set(p.pos.x, p.pos.y + 1.05, p.pos.z);
   LL.courier.rotation.y = p.boatHeading;
   LL.playerSpeed = Math.abs(p.boatSpeed);
+  if (LL.boat.userData.wake) {
+    LL.boat.userData.wake.material.opacity =
+      0.1 + LL.clamp(Math.abs(p.boatSpeed) / 17, 0, 1) * 0.34;
+  }
   LL.rippleTimer = (LL.rippleTimer || 0) - dt;
   if (Math.abs(p.boatSpeed) > 2.5 && LL.rippleTimer <= 0) {
     LL.rippleTimer = 0.34;
@@ -613,9 +617,9 @@ LL.applyShotStaging = function (shot) {
     LL.state.deliveriesDone = 0;
     LL.state.questTimeLeft = 0;
     LL.beaconObjects.forEach((b, i) => LL.setBeaconLit(i, false, true));
-    p.pos.set(-174, LL.heightAt(-174, 184), 184);
-    p.heading = -1.68; LL.cameraYaw = -1.68; LL.cameraPitch = 0.2; LL.cameraDist = 15;
-    LL.skyState.timeOfDay = 17.05;
+    p.pos.set(-178, LL.heightAt(-178, 182), 182);
+    p.heading = -1.98; LL.cameraYaw = -1.66; LL.cameraPitch = 0.15; LL.cameraDist = 11.5;
+    LL.skyState.timeOfDay = 17.32; // golden hour over Emberport harbour
   } else if (shot === 'map') {
     p.pos.set(-95, LL.heightAt(-95, 55), 55);
     LL.skyState.timeOfDay = 15.8;
@@ -628,14 +632,15 @@ LL.applyShotStaging = function (shot) {
     p.boatSpeed = 8;
     LL.boat.position.copy(p.pos);
     LL.boat.rotation.y = p.boatHeading + Math.PI / 2;
-    LL.cameraYaw = 2.85; LL.cameraPitch = 0.26; LL.cameraDist = 25; // three-quarter sail view
-    LL.skyState.timeOfDay = 17.25;
+    LL.cameraYaw = 2.85; LL.cameraPitch = 0.24; LL.cameraDist = 23; // three-quarter sail view
+    LL.skyState.timeOfDay = 17.42;
     for (let i = 0; i < 9; i++) LL.spawnRipple(p.pos.x - i * 3.1, p.pos.z + i * 2.6, 5 + i);
   } else if (shot === 'market') {
-    p.pos.set(145, LL.heightAt(145, 149), 149);
-    p.heading = Math.PI; LL.cameraYaw = Math.PI;
-    LL.cameraPitch = 0.46; LL.cameraDist = 24;
-    LL.skyState.timeOfDay = 16.55;
+    // inside the plaza at courier height: stalls, crowd, sign, beacon beyond
+    p.pos.set(136, LL.heightAt(136, 126), 126);
+    p.heading = 0.95; LL.cameraYaw = 0.72;
+    LL.cameraPitch = 0.34; LL.cameraDist = 12.5;
+    LL.skyState.timeOfDay = 16.9;
   }
   document.getElementById('toast').classList.add('hidden');
   LL.courier.position.copy(p.pos);
