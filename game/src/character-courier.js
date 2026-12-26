@@ -40,42 +40,57 @@ LL.buildCourierCharacter = function () {
   const bootMat = new THREE.MeshStandardMaterial({ color: 0x5a3d22, roughness: 0.8 });
 
   const hips = new THREE.Group(); hips.position.y = 1.02; courier.add(hips);
-  const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.46, 0.95, 10), tunicMat);
-  torso.position.y = 0.48; torso.castShadow = true;
+  // fitted jacket torso (no cone dress): chest, waist, open front panel
+  const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.36, 0.92, 12), cloakMat);
+  torso.scale.z = 0.78;
+  torso.position.y = 0.5; torso.castShadow = true;
   hips.add(torso);
   LL.addFresnelRimLight(torso, 0xffc98a, 2.8);
-  const belt = new THREE.Mesh(new THREE.CylinderGeometry(0.47, 0.47, 0.17, 10), bootMat);
-  belt.position.y = 0.1; hips.add(belt);
-  const buckle = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.16, 0.08), LL.mat.goldTrim);
-  buckle.position.set(0, 0.1, 0.47); hips.add(buckle);
-  // flowing cloak behind the shoulders
-  const cloak = new THREE.Mesh(new THREE.ConeGeometry(0.78, 1.75, 10, 3, true),
+  const shirt = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.78, 0.1), tunicMat);
+  shirt.position.set(0, 0.52, 0.26); hips.add(shirt);
+  const pelvis = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.32, 0.3, 12),
+    new THREE.MeshStandardMaterial({ color: 0x4a3b2c, roughness: 0.9 }));
+  pelvis.scale.z = 0.8; pelvis.position.y = 0.02; hips.add(pelvis);
+  const belt = new THREE.Mesh(new THREE.CylinderGeometry(0.37, 0.37, 0.15, 12), bootMat);
+  belt.scale.z = 0.82; belt.position.y = 0.16; hips.add(belt);
+  const buckle = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.14, 0.07), LL.mat.goldTrim);
+  buckle.position.set(0, 0.16, 0.32); hips.add(buckle);
+  // short cape panel behind shoulders only — legs stay fully visible
+  const cloak = new THREE.Mesh(new THREE.PlaneGeometry(0.78, 1.15, 4, 3),
     new THREE.MeshStandardMaterial({ color: 0x1f5563, roughness: 0.9, side: THREE.DoubleSide }));
-  cloak.position.set(0, 0.32, -0.3);
-  cloak.rotation.x = 0.34;
+  cloak.position.set(0, 0.42, -0.34);
+  cloak.rotation.x = 0.22;
   cloak.castShadow = true;
   hips.add(cloak);
   // parcel satchel on the back — the courier's trade, always visible
-  const satchel = new THREE.Mesh(new THREE.BoxGeometry(0.72, 0.85, 0.42), LL.mat.wood);
-  satchel.position.set(0, 0.62, -0.55);
+  const satchel = new THREE.Mesh(new THREE.BoxGeometry(0.58, 0.72, 0.34), LL.mat.wood);
+  satchel.position.set(0, 0.58, -0.5);
   satchel.castShadow = true;
   hips.add(satchel);
-  const parcel = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.4, 0.34),
+  const parcel = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.34, 0.3),
     new THREE.MeshStandardMaterial({ color: 0xe8d9b0, roughness: 0.9 }));
-  parcel.position.set(0, 1.22, -0.55); parcel.rotation.z = 0.14;
+  parcel.position.set(0, 1.1, -0.5); parcel.rotation.z = 0.14;
   hips.add(parcel);
-  const strap = new THREE.Mesh(new THREE.BoxGeometry(0.14, 1.05, 0.06), bootMat);
-  strap.position.set(0, 0.55, 0.44); strap.rotation.z = 0.62;
+  const strap = new THREE.Mesh(new THREE.BoxGeometry(0.12, 1.0, 0.05), bootMat);
+  strap.position.set(0, 0.55, 0.33); strap.rotation.z = 0.62;
   hips.add(strap);
 
   const headGroup = new THREE.Group(); headGroup.position.y = 1.18; hips.add(headGroup);
-  const head = new THREE.Mesh(new THREE.SphereGeometry(0.34, 14, 12), skin);
-  head.position.y = 0.3; head.castShadow = true;
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.29, 16, 13), skin);
+  head.scale.set(0.92, 1.08, 0.98);
+  head.position.y = 0.32; head.castShadow = true;
   headGroup.add(head);
-  const hair = new THREE.Mesh(new THREE.SphereGeometry(0.36, 14, 10, 0, Math.PI * 2, 0, 1.65),
+  const hair = new THREE.Mesh(new THREE.SphereGeometry(0.31, 16, 11, 0, Math.PI * 2, 0, 1.5),
     new THREE.MeshStandardMaterial({ color: 0x3a2618, roughness: 0.95 }));
-  hair.position.y = 0.36;
+  hair.scale.set(0.95, 1.05, 1);
+  hair.position.set(0, 0.38, -0.03);
   headGroup.add(hair);
+  const eyeMat = new THREE.MeshBasicMaterial({ color: 0x241812 });
+  for (const ex of [-0.1, 0.1]) {
+    const eye = new THREE.Mesh(new THREE.SphereGeometry(0.032, 7, 6), eyeMat);
+    eye.position.set(ex, 0.34, 0.27);
+    headGroup.add(eye);
+  }
   const scarf = new THREE.Mesh(new THREE.TorusGeometry(0.3, 0.13, 8, 16),
     new THREE.MeshStandardMaterial({ color: 0xc2543a, roughness: 0.9 }));
   scarf.rotation.x = Math.PI / 2; scarf.position.y = 0.02;
@@ -87,8 +102,8 @@ LL.buildCourierCharacter = function () {
 
   function buildArm(side) {
     const shoulder = new THREE.Group();
-    shoulder.position.set(0.46 * side, 0.88, 0);
-    const upper = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.15, 0.62, 8), cloakMat);
+    shoulder.position.set(0.38 * side, 0.88, 0);
+    const upper = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.13, 0.62, 9), cloakMat);
     upper.position.y = -0.3; upper.castShadow = true;
     shoulder.add(upper);
     const elbow = new THREE.Group(); elbow.position.y = -0.6; shoulder.add(elbow);
@@ -130,8 +145,9 @@ LL.buildCourierCharacter = function () {
   const cage = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.24, 0.62, 6, 1, true), LL.mat.lanternMetal);
   cage.position.y = 1.62;
   staff.add(cage);
-  const flame = new THREE.Mesh(new THREE.OctahedronGeometry(0.21), LL.mat.beaconFlame.clone());
-  flame.material.emissiveIntensity = 2.6;
+  const flame = new THREE.Mesh(new THREE.OctahedronGeometry(0.17), LL.mat.beaconFlame.clone());
+  flame.material.emissiveIntensity = 3.6;
+  flame.material.color.setHex(0xffb347);
   flame.position.y = 1.62;
   staff.add(flame);
   const capTop = new THREE.Mesh(new THREE.ConeGeometry(0.42, 0.4, 6), LL.mat.lanternMetal);
@@ -191,7 +207,7 @@ LL.animateCourier = function (courier, speed, grounded, time, dt) {
     u.armL.shoulder.rotation.x = -2.4; u.armR.shoulder.rotation.x = -0.7;
     u.hips.rotation.x = 0.08;
   }
-  u.cloak.rotation.x = 0.34 + runBlend * 0.5 + Math.sin(time * 3.1) * 0.06;
+  u.cloak.rotation.x = 0.22 + runBlend * 0.55 + Math.sin(time * 3.1) * 0.06;
   u.scarfTail.rotation.x = 0.4 + runBlend * 0.9 + Math.sin(time * 5.2) * 0.16;
   u.flame.scale.setScalar(1 + Math.sin(time * 11) * 0.13 + Math.sin(time * 23) * 0.06);
   u.glow.material.opacity = 0.55 + 0.3 * (1 - LL.skyState.dayFactor) + Math.sin(time * 9) * 0.07;
@@ -212,23 +228,38 @@ LL.buildVillager = function (tunicColor, hatColor) {
   const npc = new THREE.Group();
   const skin = new THREE.MeshStandardMaterial({ color: 0xc98a5e, roughness: 0.7 });
   const tunic = new THREE.MeshStandardMaterial({ color: tunicColor, roughness: 0.9 });
-  const body = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.52, 1.35, 9), tunic);
-  body.position.y = 1.05; body.castShadow = true;
-  npc.add(body);
-  const head = new THREE.Mesh(new THREE.SphereGeometry(0.32, 12, 10), skin);
-  head.position.y = 2.05; head.castShadow = true;
-  npc.add(head);
-  const hat = new THREE.Mesh(new THREE.ConeGeometry(0.52, 0.55, 10),
-    new THREE.MeshStandardMaterial({ color: hatColor, roughness: 0.9 }));
-  hat.position.y = 2.42;
-  npc.add(hat);
-  const armGeo = new THREE.CylinderGeometry(0.11, 0.12, 0.85, 7);
-  const armL = new THREE.Mesh(armGeo, tunic); armL.position.set(-0.46, 1.35, 0); npc.add(armL);
-  const armR = new THREE.Mesh(armGeo, tunic); armR.position.set(0.46, 1.35, 0); npc.add(armR);
-  const legGeo = new THREE.CylinderGeometry(0.14, 0.12, 0.75, 7);
+  const body = new THREE.Group(); body.position.y = 1.0; npc.add(body);
+  const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.36, 0.9, 11), tunic);
+  torso.scale.z = 0.78; torso.position.y = 0.48; torso.castShadow = true;
+  body.add(torso);
+  const belt = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.36, 0.14, 11),
+    new THREE.MeshStandardMaterial({ color: 0x5a3d22, roughness: 0.9 }));
+  belt.scale.z = 0.82; belt.position.y = 0.1; body.add(belt);
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.28, 14, 11), skin);
+  head.scale.set(0.92, 1.08, 0.98);
+  head.position.y = 1.28; head.castShadow = true;
+  body.add(head);
+  const hair = new THREE.Mesh(new THREE.SphereGeometry(0.3, 14, 10, 0, Math.PI * 2, 0, 1.45),
+    new THREE.MeshStandardMaterial({ color: 0x3a2618, roughness: 0.95 }));
+  hair.position.set(0, 1.34, -0.02); body.add(hair);
+  const hatMat = new THREE.MeshStandardMaterial({ color: hatColor, roughness: 0.9 });
+  const brim = new THREE.Mesh(new THREE.CylinderGeometry(0.46, 0.48, 0.07, 14), hatMat);
+  brim.position.y = 1.47; body.add(brim);
+  const hat = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.3, 0.34, 12), hatMat);
+  hat.position.y = 1.64; body.add(hat);
+  const armGeo = new THREE.CylinderGeometry(0.11, 0.1, 0.85, 8);
+  armGeo.translate(0, -0.42, 0);
+  const armL = new THREE.Mesh(armGeo, tunic); armL.position.set(-0.4, 0.82, 0); body.add(armL);
+  const armR = new THREE.Mesh(armGeo, tunic); armR.position.set(0.4, 0.82, 0); body.add(armR);
+  const legGeo = new THREE.CylinderGeometry(0.15, 0.12, 0.95, 8);
+  legGeo.translate(0, -0.47, 0);
   const legMat = new THREE.MeshStandardMaterial({ color: 0x5a4630, roughness: 0.9 });
-  const legL = new THREE.Mesh(legGeo, legMat); legL.position.set(-0.2, 0.38, 0); npc.add(legL);
-  const legR = new THREE.Mesh(legGeo, legMat); legR.position.set(0.2, 0.38, 0); npc.add(legR);
+  const legL = new THREE.Mesh(legGeo, legMat); legL.position.set(-0.19, 1.0, 0); npc.add(legL);
+  const legR = new THREE.Mesh(legGeo, legMat); legR.position.set(0.19, 1.0, 0); npc.add(legR);
+  for (const leg of [legL, legR]) {
+    const boot = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.14, 0.38), legMat);
+    boot.position.set(0, -0.93, 0.08); leg.add(boot);
+  }
   npc.userData = { armL, armR, legL, legR, body };
   return npc;
 };
@@ -237,5 +268,5 @@ LL.animateVillagerWalk = function (npc, phase) {
   const s = Math.sin(phase) * 0.55;
   u.legL.rotation.x = s; u.legR.rotation.x = -s;
   u.armL.rotation.x = -s * 0.8; u.armR.rotation.x = s * 0.8;
-  u.body.position.y = 1.05 + Math.abs(Math.cos(phase)) * 0.05;
+  u.body.position.y = 1.0 + Math.abs(Math.cos(phase)) * 0.05;
 };
