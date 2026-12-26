@@ -19,9 +19,20 @@ LL.buildSailboat = function () {
     depth: 2.5, bevelEnabled: true, bevelThickness: 0.55, bevelSize: 0.5, bevelSegments: 2, steps: 1,
   });
   hullGeo.translate(0, 0, -1.25);
-  const hull = new THREE.Mesh(hullGeo, LL.mat.boatPaint); // clearcoat flake paint
+  const hull = new THREE.Mesh(hullGeo, LL.mat.wood); // wooden plank hull
   hull.castShadow = true;
   boat.add(hull);
+  // painted teal strake + plank seams along both hull sides
+  for (const side of [-1, 1]) {
+    const strake = new THREE.Mesh(new THREE.BoxGeometry(6.9, 0.34, 0.1), LL.mat.boatPaint);
+    strake.position.set(0.1, 0.62, side * 1.72);
+    boat.add(strake);
+    for (const py of [-0.15, -0.62, -1.05]) {
+      const seam = new THREE.Mesh(new THREE.BoxGeometry(6.2, 0.07, 0.06), LL.mat.woodDark);
+      seam.position.set(-0.1, py, side * (1.62 + py * 0.18));
+      boat.add(seam);
+    }
+  }
   const trim = new THREE.Mesh(new THREE.BoxGeometry(7.1, 0.24, 3.35), LL.mat.wood);
   trim.position.y = 0.98;
   boat.add(trim);
@@ -75,6 +86,16 @@ LL.buildSailboat = function () {
   jibGeo.computeVertexNormals();
   const jib = new THREE.Mesh(jibGeo, sail.material);
   boat.add(jib);
+  // standing rigging: forestay + backstay ropes masthead to bow/stern
+  const ropeMat = new THREE.MeshBasicMaterial({ color: 0x3a2c1c });
+  for (const [tx, ty] of [[3.7, 1.1], [-3.3, 1.2]]) {
+    const from = new THREE.Vector3(0.55, 8.2, 0), to = new THREE.Vector3(tx, ty, 0);
+    const len = from.distanceTo(to);
+    const rope = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, len, 5), ropeMat);
+    rope.position.copy(from).lerp(to, 0.5);
+    rope.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), to.clone().sub(from).normalize());
+    boat.add(rope);
+  }
   // Stern lantern + cargo crates lashed on deck.
   const sternLamp = new THREE.Mesh(new THREE.OctahedronGeometry(0.3), LL.mat.beaconFlame.clone());
   sternLamp.material.emissiveIntensity = 2;
